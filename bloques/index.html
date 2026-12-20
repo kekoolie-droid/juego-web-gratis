@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bloques Kawaii · Puzle tipo Tetris gratis</title>
+<meta name="description" content="Juega gratis a Bloques Kawaii, un puzle de bloques tipo Tetris en pixel art. Gira, suelta y completa filas en tu navegador.">
+<meta name="robots" content="index,follow">
+<style>@font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
+html,body{margin:0;height:100%;background:#fff0f7;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh;width:auto;height:auto;aspect-ratio:16/9;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script>
+(()=>{
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=960,H=540,FONT='Fredoka,system-ui,sans-serif';
+const COLS=10,ROWS=20,CS=24,BX=360,BY=30;
+const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]]};
+const COL={I:'#7fe7ff',O:'#ffe27a',T:'#d8b4ff',S:'#9ef0a8',Z:'#ff9cc2',J:'#9cc4ff',L:'#ffc38a'};
+const KEYS=Object.keys(SH);
+const TB={l:{x:90,y:450,r:42},r:{x:200,y:450,r:42},rot:{x:W-200,y:450,r:42},drop:{x:W-90,y:450,r:42}};
+const keys={},ptr=new Map();
+let board,cur,nxt,bag=[],state='menu',score=0,lines=0,level=1,best=0,fall=0,dasL=0,dasR=0,downT=0,prevL=false,prevR=false,prevRot=false,prevDrop=false,parts=[],t=0,shake=0;
+try{best=+localStorage.getItem('bloques_best')||0}catch(e){}
+
+// ---------- Lógica ----------
+function refill(){
+  if(!bag.length){
+    bag=KEYS.slice();
+    for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+  }
+  return bag.pop();
+}
+function newGame(){
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  bag=[];score=0;lines=0;level=1;parts=[];fall=0;downT=0;
+  nxt=refill();prevRot=true;prevDrop=true;
+  spawn();
+  if(state!=='over')state='play';
+  else state='play';
+}
+function endGame(){
+  state='over';
+  if(score>best){best=score;try{localStorage.setItem('bloques_best',best)}catch(e){}}
+}
+function spawn(){
+  const k=nxt;nxt=refill();
+  cur={k,m:SH[k].map(r=>r.slice()),x:3,y:0};
+  if(coll(cur.m,cur.x,cur.y))endGame();
+}
+function coll(m,x,y){
+  for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++){
+    if(!m[r][c])continue;
+    const nx=x+c,ny=y+r;
+    if(nx<0||nx>=COLS||ny>=ROWS)return true;
+    if(ny>=0&&board[ny][nx])return true;
+  }
+  return false;
+}
+function burstAt(x,y,col){
+  for(let i=0;i<8;i++)parts.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.9)*6,life:30+Math.random()*15,max:45,col});
+}
+function lockPiece(){
+  const m=cur.m;
+  for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)
+    if(m[r][c]&&cur.y+r>=0)board[cur.y+r][cur.x+c]=cur.k;
+  let n=0;
+  for(let r=ROWS-1;r>=0;r--){
+    if(board[r].every(v=>v)){
+      for(let i=0;i<COLS;i++)burstAt(BX+i*CS+CS/2,BY+r*CS+CS/2,COL[board[r][i]]);
+      board.splice(r,1);board.unshift(Array(COLS).fill(null));
+      n++;r++;
+    }
+  }
+  if(n){lines+=n;score+=[0,100,300,500,800][n]*level;level=Math.floor(lines/10)+1;shake=6}
+  spawn();
+}
+function tryMove(dx){if(!coll(cur.m,cur.x+dx,cur.y)){cur.x+=dx;return true}return false}
+function rotate(){
+  const m=cur.m,n=m.length;
+  const r2=m.map((_,r)=>m.map((_,c)=>m[n-1-c][r]));
+  for(const k of[0,-1,1,-2,2])if(!coll(r2,cur.x+k,cur.y)){cur.m=r2;cur.x+=k;return}
+}
+function hardDrop(){
+  while(!coll(cur.m,cur.x,cur.y+1)){cur.y++;score+=2}
+  lockPiece();
+}
+function gravity(){
+  if(!coll(cur.m,cur.x,cur.y+1))cur.y++;
+  else lockPiece();
+}
+function hit(p,b){return Math.hypot(p.x-b.x,p.y-b.y)<b.r*1.2}
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+
+// ---------- Entrada y bucle ----------
+function readInput(){
+  let l=!!(keys.ArrowLeft||keys.KeyA),r=!!(keys.ArrowRight||keys.KeyD),d=!!(keys.ArrowDown||keys.KeyS);
+  let rot=!!(keys.ArrowUp||keys.KeyW||keys.KeyX),hd=!!keys.Space;
+  for(const p of ptr.values()){
+    if(hit(p,TB.l))l=true;
+    if(hit(p,TB.r))r=true;
+    if(hit(p,TB.rot))rot=true;
+    if(hit(p,TB.drop))hd=true;
+  }
+  if(state!=='play'){prevL=l;prevR=r;prevRot=rot;prevDrop=hd;return}
+  if(l&&!prevL){tryMove(-1);dasL=12}
+  else if(l&&--dasL<=0){tryMove(-1);dasL=4}
+  if(r&&!prevR){tryMove(1);dasR=12}
+  else if(r&&--dasR<=0){tryMove(1);dasR=4}
+  if(rot&&!prevRot)rotate();
+  if(hd&&!prevDrop)hardDrop();
+  if(d){if(++downT%2===0&&!coll(cur.m,cur.x,cur.y+1)){cur.y++;score+=1}}else downT=0;
+  prevL=l;prevR=r;prevRot=rot;prevDrop=hd;
+}
+function update(){
+  t++;
+  readInput();
+  if(state==='play'){
+    fall++;
+    const iv=Math.max(6,48-(level-1)*5);
+    if(fall>=iv){fall=0;gravity()}
+  }
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.3;p.life--}
+  parts=parts.filter(p=>p.life>0);
+  shake=shake>.5?shake*.85:0;
+}
+
+// ---------- Dibujo ----------
+function cellDraw(x,y,col,a=1){
+  g.globalAlpha=a;
+  g.fillStyle=col;g.fillRect(x+1,y+1,CS-2,CS-2);
+  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x+3,y+3,CS-6,4);
+  g.fillStyle='rgba(43,26,58,.18)';g.fillRect(x+1,y+CS-5,CS-2,4);
+  g.fillStyle='#2b1a3a';g.fillRect(x+7,y+10,3,4);g.fillRect(x+CS-10,y+10,3,4);
+  g.fillStyle='rgba(255,111,159,.6)';g.fillRect(x+4,y+16,3,2);g.fillRect(x+CS-7,y+16,3,2);
+  g.globalAlpha=1;
+}
+function pieceCells(m,x,y,col,a){
+  for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)if(m[r][c])cellDraw(BX+(x+c)*CS,BY+(y+r)*CS,col,a);
+}
+const txt=(s,x,y,align,size,color='#2b1a3a')=>{
+  g.font=`bold ${size}px ${FONT}`;g.textAlign=align;
+  g.fillStyle=color;g.fillText(s,x,y);
+};
+function draw(){
+  const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#ffe9f3');sk.addColorStop(1,'#e6f7ff');
+  g.fillStyle=sk;g.fillRect(0,0,W,H);
+  for(let i=0;i<14;i++){g.fillStyle='rgba(255,255,255,.7)';g.fillRect((i*137)%W,(i*71)%H,6,6)}
+  g.save();g.translate((Math.random()*2-1)*shake,(Math.random()*2-1)*shake);
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(BX-12,BY-12,COLS*CS+24,ROWS*CS+24,18);g.fill();
+  if(board){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(board[r][c])cellDraw(BX+c*CS,BY+r*CS,COL[board[r][c]]);
+  }
+  if(state==='play'&&cur){
+    let gy=cur.y;while(!coll(cur.m,cur.x,gy+1))gy++;
+    pieceCells(cur.m,cur.x,gy,COL[cur.k],.25);
+    pieceCells(cur.m,cur.x,cur.y,COL[cur.k],1);
+  }
+  for(const p of parts){g.globalAlpha=Math.max(0,p.life/p.max);g.fillStyle=p.col;g.fillRect(p.x,p.y,6,6)}
+  g.globalAlpha=1;
+  g.restore();
+  // Panel lateral
+  const px=660;
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.roundRect(px,30,260,300,18);g.fill();
+  txt('Siguiente',px+130,70,'center',24,'#7c4dff');
+  if(nxt){const m=SH[nxt];m.forEach((row,r)=>row.forEach((v,c)=>{if(v)cellDraw(px+60+c*CS,100+r*CS,COL[nxt])}))}
+  txt(`Puntos  ${score}`,px+20,230,'left',26);
+  txt(`Líneas  ${lines}`,px+20,265,'left',26);
+  txt(`Nivel   ${level}`,px+20,300,'left',26);
+  txt(`Récord  ${best}`,px+20,335,'left',20,'#d6336c');
+  if(state==='play'){
+    g.save();g.globalAlpha=.45;
+    for(const k in TB){const b=TB[k];g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
+    g.restore();
+    g.fillStyle='#ff5c8a';g.font=`bold 30px ${FONT}`;g.textAlign='center';
+    g.fillText('◀',TB.l.x,TB.l.y+11);g.fillText('▶',TB.r.x,TB.r.y+11);g.fillText('⟳',TB.rot.x,TB.rot.y+11);g.fillText('⤓',TB.drop.x,TB.drop.y+11);
+  }
+  if(state==='menu'||state==='over'){
+    g.fillStyle='rgba(255,240,250,.85)';g.fillRect(0,0,W,H);
+    txt('BLOQUES KAWAII',W/2,160,'center',64,'#d6336c');
+    if(state==='over')txt(`¡Fin del juego! Puntos: ${score}`,W/2,230,'center',30,'#2b1a3a');
+    g.fillStyle='#5ef0d8';g.beginPath();g.roundRect(W/2-150,280,300,76,38);g.fill();
+    txt(state==='over'?'¡OTRA VEZ!':'¡JUGAR!',W/2,330,'center',40,'#07403b');
+    txt('Flechas o A/D mover · Arriba o W girar · Espacio caer',W/2,410,'center',18);
+  }
+}
+
+// ---------- Eventos ----------
+cv.addEventListener('pointerdown',e=>{
+  const p=pos(e);
+  if(state==='menu'||state==='over'){newGame();return}
+  ptr.set(e.pointerId,p);
+});
+cv.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,pos(e))});
+const release=e=>ptr.delete(e.pointerId);
+cv.addEventListener('pointerup',release);
+cv.addEventListener('pointercancel',release);
+cv.addEventListener('pointerleave',release);
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if((e.code==='Space'||e.code==='Enter')&&(state==='menu'||state==='over'))newGame();
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+
+// ---------- Arranque ----------
+board=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+nxt=refill();cur={k:nxt,m:SH[nxt].map(r=>r.slice()),x:3,y:0};
+function loop(){update();draw();requestAnimationFrame(loop)}
+loop();
+})();
+</script>
+</body>
+</html>

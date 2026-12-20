@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Emparejar Kawaii · Juego de memoria gratis</title>
+<meta name="description" content="Juega gratis a Emparejar Kawaii, un juego de memoria en pixel art: encuentra todas las parejas con los mínimos movimientos.">
+<meta name="robots" content="index,follow">
+<style>@font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
+html,body{margin:0;height:100%;background:#fff0f7;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh;width:auto;height:auto;aspect-ratio:16/9;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script>
+(()=>{
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=960,H=540,FONT='Fredoka,system-ui,sans-serif';
+const CARD=84,GAP=12,X0=(W-(4*CARD+3*GAP))/2,Y0=118;
+// Iconos pixel 6x6: x = color principal, o = secundario, w = blanco, k = oscuro, g = hoja
+const ICONS=[
+ {s:[".xx.xx","xxxxxx","xxxxxx",".xxxx.","..xx..","......"],c:{x:'#ff6f9f'}},
+ {s:["..xx..","..xx..","xxxxxx",".xxxx.",".x..x.","x....x"],c:{x:'#ffc93c'}},
+ {s:["..oo..",".oooo.","oooooo","..ww..","..ww..",".wwww."],c:{o:'#ff8f8f',w:'#ffffff'}},
+ {s:["......","..xx..",".xxxxx","xxxxxx",".xxxx.","......"],c:{x:'#9cc4ff'}},
+ {s:["..oo..",".oxxo.","oxxxxo",".oxxo.","..oo..","......"],c:{o:'#ffb3d9',x:'#ffd65c'}},
+ {s:["......","xxxxo.","xxxxxo","xxxxo.","......","......"],c:{x:'#7fe7ff',o:'#5fb8d6'}},
+ {s:["..oo..",".oo...","oo....","oo....",".oo...","..oo.."],c:{o:'#ffd65c'}},
+ {s:["..kg..",".xxxx.","xxxxxx","xxxxxx",".xxxx.","..xx.."],c:{x:'#ff7e7e',g:'#5fd08a',k:'#2b1a3a'}}
+];
+const KEYCOL={x:null,o:null,w:null,k:'#2b1a3a',g:'#5fd08a'};
+let cards=[],open=[],busy=false,pendingClose=0,state='menu',moves=0,time=0,best=0,AC=null,master=null;
+try{best=+localStorage.getItem('emparejar_best')||0}catch(e){}
+const ptr=new Map();
+
+// ---------- Audio mínimo ----------
+function audioInit(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination)}catch(e){return}}
+  if(AC.state==='suspended')AC.resume();
+}
+function tone(f,d,type,v,delay=0){
+  const t0=AC.currentTime+delay,o=AC.createOscillator(),gn=AC.createGain();
+  o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(v,t0);gn.gain.exponentialRampToValueAtTime(.0008,t0+d);
+  o.connect(gn);gn.connect(master);o.start(t0);o.stop(t0+d+.02);
+}
+function sfx(k){
+  if(!AC)return;
+  if(k==='flip')tone(520,.08,'triangle',.15);
+  else if(k==='match')[659,880].forEach((f,i)=>tone(f,.15,'square',.1,i*.08));
+  else if(k==='miss')tone(180,.2,'sawtooth',.06);
+  else if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,.2,'square',.1,i*.12));
+}
+
+// ---------- Lógica ----------
+function newGame(){
+  const ids=[];for(let i=0;i<8;i++)ids.push(i,i);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  cards=ids.map((ic,i)=>({ic,x:X0+(i%4)*(CARD+GAP),y:Y0+Math.floor(i/4)*(CARD+GAP),open:false,matched:false,cf:0,tgt:0}));
+  open=[];busy=false;pendingClose=0;moves=0;time=0;state='play';
+}
+function pick(c){
+  if(state!=='play'||busy||c.open||c.matched)return;
+  c.open=true;c.tgt=1;sfx('flip');open.push(c);
+  if(open.length===2){
+    moves++;
+    const[a,b]=open;
+    if(a.ic===b.ic){
+      a.matched=b.matched=true;open=[];sfx('match');
+      if(cards.every(k=>k.matched)){
+        state='win';sfx('win');
+        if(best===0||moves<best){best=moves;try{localStorage.setItem('emparejar_best',best)}catch(e){}}
+      }
+    }else{busy=true;pendingClose=45;sfx('miss')}
+  }
+}
+function update(){
+  if(state==='play')time+=1/60;
+  if(pendingClose>0&&--pendingClose===0){
+    for(const c of open){c.open=false;c.tgt=0}
+    open=[];busy=false;
+  }
+  for(const c of cards)c.cf+=(c.tgt-c.cf)*.25;
+}
+
+// ---------- Dibujo ----------
+function icon(ic,cx,cy,px){
+  const d=ICONS[ic],w=d.s[0].length,h=d.s.length;
+  for(let r=0;r<h;r++)for(let c=0;c<w;c++){
+    const ch=d.s[r][c];if(ch==='.')continue;
+    g.fillStyle=d.c[ch]||KEYCOL[ch]||'#2b1a3a';
+    g.fillRect(cx-w*px/2+c*px,cy-h*px/2+r*px,px+.5,px+.5);
+  }
+}
+function drawCard(c){
+  const s=Math.abs(c.cf*2-1),w=Math.max(CARD*s,6),x=c.x+CARD/2-w/2,face=c.cf>.5;
+  g.fillStyle='rgba(43,26,58,.12)';g.beginPath();g.roundRect(x+2,c.y+5,w,CARD,16);g.fill();
+  g.fillStyle=face?(c.matched?'#d9ffe6':'#ffffff'):'#8fe3d6';
+  g.beginPath();g.roundRect(x,c.y,w,CARD,16);g.fill();
+  if(!face){
+    g.fillStyle='rgba(255,255,255,.55)';
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){g.beginPath();g.arc(c.x+18+i*24,c.y+18+j*24,4,0,7);g.fill()}
+  }else if(w>20){
+    g.save();g.beginPath();g.rect(x,c.y,w,CARD);g.clip();
+    icon(c.ic,c.x+CARD/2,c.y+CARD/2,10);
+    g.restore();
+  }
+}
+const txt=(s,x,y,align,size,color='#2b1a3a')=>{
+  g.font=`bold ${size}px ${FONT}`;g.textAlign=align;g.fillStyle=color;g.fillText(s,x,y);
+};
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function draw(){
+  const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#ffe9f3');sk.addColorStop(1,'#e6f7ff');
+  g.fillStyle=sk;g.fillRect(0,0,W,H);
+  for(let i=0;i<14;i++){g.fillStyle='rgba(255,255,255,.7)';g.fillRect((i*137)%W,(i*71)%H,6,6)}
+  txt('EMPAREJAR KAWAII',W/2,62,'center',44,'#d6336c');
+  txt(`Movimientos: ${moves}   ·   Tiempo: ${mmss(time)}   ·   Mejor: ${best||'-'}`,W/2,100,'center',22);
+  for(const c of cards)drawCard(c);
+  if(state==='menu'||state==='win'){
+    g.fillStyle='rgba(255,240,250,.85)';g.fillRect(0,0,W,H);
+    if(state==='win'){
+      txt('¡Lo lograste!',W/2,200,'center',60,'#d6336c');
+      txt(`Movimientos: ${moves}   ·   Tiempo: ${mmss(time)}   ·   Mejor: ${best}`,W/2,250,'center',28);
+    }else txt('EMPAREJAR KAWAII',W/2,200,'center',60,'#d6336c');
+    g.fillStyle='#5ef0d8';g.beginPath();g.roundRect(W/2-150,300,300,76,38);g.fill();
+    txt(state==='win'?'¡OTRA VEZ!':'¡JUGAR!',W/2,350,'center',40,'#07403b');
+    txt('Encuentra todas las parejas con los mínimos movimientos',W/2,420,'center',20);
+  }
+}
+
+// ---------- Entrada y bucle ----------
+cv.addEventListener('pointerdown',e=>{
+  audioInit();
+  const r=cv.getBoundingClientRect(),p={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+  if(state!=='play'){newGame();return}
+  for(const c of cards)if(p.x>=c.x&&p.x<=c.x+CARD&&p.y>=c.y&&p.y<=c.y+CARD){pick(c);break}
+});
+addEventListener('keydown',e=>{
+  audioInit();
+  if((e.code==='Space'||e.code==='Enter')&&state!=='play')newGame();
+});
+function loop(){update();draw();requestAnimationFrame(loop)}
+newGame();state='menu';
+loop();
+})();
+</script>
+</body>
+</html>
