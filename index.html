@@ -43,7 +43,7 @@ try{best=+localStorage.getItem('mochi_best')||0}catch(e){}
 function audioInit(){
   if(!AC){
     try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-    master=AC.createGain();master.gain.value=muted?0:.3;master.connect(AC.destination);
+    master=AC.createGain();master.gain.value=muted?0:.6;master.connect(AC.destination);
     nextT=AC.currentTime+.1;
   }
   if(AC.state==='suspended')AC.resume();
@@ -72,14 +72,14 @@ setInterval(()=>{
   if(!AC)return;
   while(nextT<AC.currentTime+.12){
     const i=step%32;
-    if(MEL[i])tone(MEL[i],nextT,.13,'square',.035);
-    if(i%4===0)tone(BASS[i/4],nextT,.3,'triangle',.1);
+    if(MEL[i])tone(MEL[i],nextT,.13,'square',.09);
+    if(i%4===0)tone(BASS[i/4],nextT,.3,'triangle',.2);
     step++;nextT+=.16;
   }
 },40);
 function toggleMute(){
   muted=!muted;
-  if(master)master.gain.value=muted?0:.3;
+  if(master)master.gain.value=muted?0:.6;
 }
 
 // ---------- Niveles y física ----------
@@ -271,7 +271,7 @@ function draw(){
     if(state==='menu'){
       txt('MOCHI SALTARÍN',W/2,H/2-70,'center',64,'#d6336c');
       txt('Recoge monedas, pisa a los Puni y llega a la estrella',W/2,H/2,'center',24,'#2b1a3a');
-      txt('Toca o pulsa ESPACIO para jugar',W/2,H/2+60,'center',26,'#0b7a72');
+      txt('Toca o pulsa ESPACIO para jugar (activa la música)',W/2,H/2+60,'center',26,'#0b7a72');
       txt('Flechas o A/D mover · Espacio o W saltar · M silencio',W/2,H/2+100,'center',18,'#2b1a3a');
     }else if(state==='clear'){
       txt('¡Nivel completado!',W/2,H/2,'center',56,'#d6336c');
@@ -282,7 +282,7 @@ function draw(){
     }else if(state==='win'){
       txt('¡Eres una estrella!',W/2,H/2-40,'center',60,'#d6336c');
       txt(`Puntos: ${score}   ·   Récord: ${best}`,W/2,H/2+10,'center',30,'#2b1a3a');
-      txt('Toca o pulsa ESPACIO para jugar de nuevo',W/2,H/2+70,'center',26,'#0b7a72');
+      txt('Toca o pulsa ESPACIO para jugar (activa la música) de nuevo',W/2,H/2+70,'center',26,'#0b7a72');
     }
   }
 }
