@@ -4,6 +4,7 @@
   'use strict';
   var AC = null, OUT, MG, SG, muted = false, mus = null, mt = null;
   var K = { keys: {}, hit: {} };
+  var GAMES = [['mochi', 'Mochi Saltarín', '🐾'], ['bloques', 'Bloques Neon', '🧱'], ['emparejar', 'Memoria Neon', '🃏'], ['damas', 'Damas Neon', '♟️'], ['bingo', 'Bingo Neon', '🎱'], ['rasca', 'Rasca Neon', '🎰']];
   window.K = K;
 
   function ctx() {
@@ -235,7 +236,10 @@
       '.kpad{display:none;justify-content:space-between;width:min(96vw,640px);margin-top:10px}' +
       '@media (pointer:coarse){.kpad{display:flex}}' +
       '.kpad button{width:74px;height:74px;font-size:28px;border-radius:50%;border:0;background:#1a0b3b;color:#00f0ff;box-shadow:0 0 0 2px #00f0ff;touch-action:none}';
-    s.textContent += '#stage:before,#stage:after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none}' +'#stage:after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;z-index:2}' +'#stage:before{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5) 100%);z-index:1}' +'.kov{animation:kfade .25s ease-out}.kbox{animation:kpop .45s cubic-bezier(.2,1.6,.4,1)}' +'@keyframes kfade{from{opacity:0}}@keyframes kpop{from{transform:scale(.55);opacity:0}}' +'.kgo:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a800}';
+    s.textContent += '#stage:before,#stage:after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none}' +'#stage:after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;z-index:2}' +'#stage:before{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5) 100%);z-index:1}' +'.kov{animation:kfade .25s ease-out}.kbox{animation:kpop .45s cubic-bezier(.2,1.6,.4,1)}' +'@keyframes kfade{from{opacity:0}}@keyframes kpop{from{transform:scale(.55);opacity:0}}' +'.klogo{font-size:18px;font-weight:700;letter-spacing:3px;color:#ffe600;text-shadow:0 0 8px #ff9f1c;margin-bottom:4px}.klogo span{color:#00f0ff}' +
+      '#kafter{width:min(96vw,640px);margin-top:14px}#kafter h4{margin:0 0 8px;color:#ff2bd6;font-size:18px;text-shadow:0 0 8px rgba(255,43,214,.6)}' +
+      '.krow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.krow a{display:flex;align-items:center;gap:10px;background:#1d0c3e;border:2px solid #00f0ff;border-radius:12px;padding:10px;color:#fff;text-decoration:none;font-weight:600;font-size:16px}.krow a span{font-size:24px}.krow a:hover{background:#ffe600;color:#1a0b3b}' +
+      '.kgo:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a800}';
     document.head.appendChild(s);
   }
 
@@ -251,6 +255,10 @@
     var foot = document.createElement('div'); foot.id = 'kfoot';
     foot.innerHTML = '<span>' + (document.title.split(' · ')[0] || 'Juego') + '</span><span class="kbrand">NEON G · gratis</span>';
     st.parentNode.insertBefore(foot, st.nextSibling);
+    var here = (location.pathname.split('/').filter(Boolean).pop() === 'index.html' ? location.pathname.split('/').slice(-2)[0] : location.pathname.split('/').filter(Boolean).pop()) || '';
+    var rowEl = document.createElement('div'); rowEl.id = 'kafter';
+    rowEl.innerHTML = '<h4>Juega después</h4><div class="krow">' + GAMES.filter(function (g) { return g[0] !== here; }).slice(0, 4).map(function (g) { return '<a href="../' + g[0] + '/"><span>' + g[2] + '</span>' + g[1] + '</a>'; }).join('') + '</div>';
+    foot.parentNode.insertBefore(rowEl, foot.nextSibling);
     bar.querySelector('#kpa').onclick = function () { o.pause && o.pause(); };
     var mu = bar.querySelector('#kmu');
     K.muBtn = mu;
@@ -282,7 +290,7 @@
   /* Ventana sobre el juego: pantalla de inicio, pausa, fin. cb se ejecuta al pulsar el botón. */
   K.overlay = function (t, sub, btn, cb) {
     var el = document.createElement('div'); el.className = 'kov';
-    el.innerHTML = '<div class="kbox"><h2>' + t + '</h2><p>' + sub + '</p><button class="kgo">' + btn + '</button></div>';
+    el.innerHTML = '<div class="kbox"><div class="klogo">NEON <span>G</span></div><h2>' + t + '</h2><p>' + sub + '</p><button class="kgo">' + btn + '</button></div>';
     document.getElementById('stage').appendChild(el);
     var b = el.querySelector('button');
     b.onclick = function () { K.unlock(); K.sfx('click'); el.remove(); cb && cb(); };
