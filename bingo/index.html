@@ -5,27 +5,28 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bingo Neon · NEON G</title>
-<meta name="description" content="Bingo Neon: bingo clásico en el navegador. Marca los números antes de que salgan de la bola y completa líneas. Gratis.">
+<meta name="description" content="Bingo Neon: bingo clásico con bombo animado, líneas que ganan y cartón lleno. Gratis, sin dinero real.">
 <meta name="robots" content="index,follow">
 </head>
 <body>
-<div id="stage"><canvas id="c" width="400" height="520"></canvas></div>
+<div id="stage"><canvas id="c" width="400" height="548"></canvas></div>
 <script src="../shared/kawaii.js"></script>
 <script>
 (function () {
   'use strict';
-  var W = 400, H = 520, CS = 64, X0 = 24, Y0 = 170;
+  var W = 400, H = 548, CS = 64, X0 = 24, Y0 = 170;
   var LET = ['B', 'I', 'N', 'G', 'O'], RANGE = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
   var COL = ['#ff2bd6', '#00f0ff', '#ffe600', '#39ff14', '#ff9f1c'];
+  var LINE_PRIZE = 100, FULL_PRIZE = 500, MISS = 5;
   var g = K.init({ restart: function () { newCard(true); }, pause: function () { togglePause(); } });
 
-  var card, called, pool, ball, ballT, lastBalls, score, round, lines, paused, auto, fx, bingoFlash, popT, idle;
+  var card, called, pool, ball, ballT, lastBalls, score, round, paused, auto, fx, flash, shake, spin, winLines, lineIds, over, best;
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   function newCard(full) {
     if (full) { score = 0; round = 1; }
-    card = []; // card[c][r] = {n, m (marcado por ti), free}
+    card = [];
     for (var c = 0; c < 5; c++) {
       var nums = [], n;
       for (n = RANGE[c][0]; n <= RANGE[c][1]; n++) nums.push(n);
@@ -33,111 +34,177 @@
     }
     card[2][2] = { n: 0, m: true, free: true };
     called = {}; pool = shuffle(Array.from({ length: 75 }, function (_, i) { return i + 1; }));
-    ball = null; lastBalls = []; lines = 0; bingoFlash = 0; popT = 0; idle = 0;
+    ball = null; ballT = 0; lastBalls = []; winLines = []; flash = 0; shake = 0; spin = 0; over = false;
     fx = fx || new K.Fx();
     K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: round % 2 ? 'min' : 'maj', prog: [0, 5, 3, 4], wave: 'square' });
   }
 
   function interval() { return Math.max(1.4, 3.2 - round * 0.25); }
 
+  // Saca una bola del bombo, la marca si está en modo AUTO y la anuncia con efectos.
   function drawBall() {
-    if (!pool.length) { return; }
+    if (!pool.length) { over = true; K.sfx('lose'); fx.text(W / 2, 300, '¡Se acabaron las bolas!', '#ff9f1c'); return; }
     var n = pool.shift(); called[n] = true; ball = n; lastBalls.unshift(n); if (lastBalls.length > 6) lastBalls.pop();
-    ballT = 0; K.sfx('tick');
+    ballT = 0; K.sfx('tick'); shake = 0.25;
+    var li = Math.floor((n - 1) / 15), col = COL[li];
+    fx.burst(70, 112, col, 24, 4);
     if (auto) for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) { var k = card[c][r]; if (k.n === n && !k.free) k.m = true; }
     checkLines();
-    if (!pool.length) { K.stopMusic(); }
   }
 
+  // Cuenta líneas completas (filas, columnas, diagonales) y reparte premios.
   function checkLines() {
-    var found = 0, c, r, ok;
-    for (r = 0; r < 5; r++) { ok = true; for (c = 0; c < 5; c++) if (!card[c][r].m) ok = false; if (ok) found++; }
-    for (c = 0; c < 5; c++) { ok = true; for (r = 0; r < 5; r++) if (!card[c][r].m) ok = false; if (ok) found++; }
-    ok = true; for (r = 0; r < 5; r++) if (!card[r][r].m) ok = false; if (ok) found++;
-    ok = true; for (r = 0; r < 5; r++) if (!card[4 - r][r].m) ok = false; if (ok) found++;
-    if (found > lines) {
-      var gain = (found - lines) * 100; lines = found; score += gain;
-      K.sfx('win'); bingoFlash = 1.4; popT = 0;
-      fx.text(W / 2, 150, '¡BINGO! +' + gain, '#ffe600');
-      for (var k = 0; k < 20; k++) fx.burst(Math.random() * W, 200 + Math.random() * 200, COL[k % 5], 6, 4);
-      if (found >= 5 || (lines && card.every(function (col) { return col.every(function (x) { return x.m; }); }))) {
-        round++; setTimeout(function () { newCard(false); }, 2400);
-      }
+    var ids = [], c, r, ok;
+    for (r = 0; r < 5; r++) { ok = true; for (c = 0; c < 5; c++) if (!card[c][r].m) ok = false; if (ok) ids.push('r' + r); }
+    for (c = 0; c < 5; c++) { ok = true; for (r = 0; r < 5; r++) if (!card[c][r].m) ok = false; if (ok) ids.push('c' + c); }
+    ok = true; for (r = 0; r < 5; r++) if (!card[r][r].m) ok = false; if (ok) ids.push('d1');
+    ok = true; for (r = 0; r < 5; r++) if (!card[4 - r][r].m) ok = false; if (ok) ids.push('d2');
+    var fresh = ids.filter(function (id) { return winLines.indexOf(id) < 0; });
+    if (!fresh.length) return;
+    winLines = winLines.concat(fresh);
+    var full = card.every(function (col) { return col.every(function (x) { return x.m; }); });
+    var gain = fresh.length * LINE_PRIZE + (full ? FULL_PRIZE : 0);
+    score += gain; flash = 1;
+    K.sfx('win');
+    fresh.forEach(function (id, i) { fx.text(W / 2, 200 + i * 22, '¡LÍNEA! +' + LINE_PRIZE, '#ffe600'); });
+    for (var k = 0; k < 30; k++) fx.burst(Math.random() * W, 250 + Math.random() * 200, COL[k % 5], 6, 4);
+    if (full) {
+      fx.text(W / 2, 150, '¡CARTÓN LLENO! +' + FULL_PRIZE, '#39ff14');
+      over = true; round++;
+      K.stopMusic();
+      setTimeout(function () { newCard(false); }, 2800);
     }
   }
 
   function markCell(c, r) {
+    if (over || paused) return;
     var k = card[c][r];
     if (k.free || k.m) return;
-    if (ball !== null && k.n === ball) { k.m = true; score += 10; K.sfx('ok'); fx.burst(X0 + c * CS + CS / 2, Y0 + r * CS + CS / 2, '#39ff14', 14, 3); fx.text(X0 + c * CS + CS / 2, Y0 + r * CS - 4, '+10', '#39ff14'); checkLines(); }
-    else { score = Math.max(0, score - 5); K.sfx('bad'); fx.text(X0 + c * CS + CS / 2, Y0 + r * CS - 4, '-5', '#ff3860'); }
+    var cx = X0 + c * CS + CS / 2, cy = Y0 + r * CS + CS / 2;
+    if (ball !== null && k.n === ball) {
+      k.m = true; score += 10; K.sfx('ok'); fx.burst(cx, cy, '#39ff14', 16, 3); fx.text(cx, cy - 6, '+10', '#39ff14');
+      checkLines();
+    } else {
+      score = Math.max(0, score - MISS); K.sfx('bad'); shake = 0.3; fx.text(cx, cy - 6, '-' + MISS, '#ff3860');
+    }
   }
 
-  function togglePause() { if (!paused) { paused = true; K.stopMusic(); K.overlay('Pausa', 'El bombo descansa.', 'Seguir', function () { paused = false; K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: round % 2 ? 'min' : 'maj', prog: [0, 5, 3, 4], wave: 'square' }); }); } }
+  function togglePause() { if (!paused && !over) { paused = true; K.stopMusic(); K.overlay('Pausa', 'El bombo descansa.', 'Seguir', function () { paused = false; K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: round % 2 ? 'min' : 'maj', prog: [0, 5, 3, 4], wave: 'square' }); }); } }
 
   var cv = document.getElementById('c');
   cv.addEventListener('pointerdown', function (e) {
     K.unlock();
     var rect = cv.getBoundingClientRect(), mx = (e.clientX - rect.left) * W / rect.width, my = (e.clientY - rect.top) * H / rect.height;
-    if (mx > W - 110 && my > 84 && my < 112) { auto = !auto; K.sfx('click'); if (auto) { for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) if (called[card[c][r].n] && !card[c][r].free) card[c][r].m = true; checkLines(); } return; }
-    if (mx > 24 && mx < 24 + 5 * CS && my > Y0 && my < Y0 + 5 * CS) {
-      var cc = Math.floor((mx - 24) / CS), rr = Math.floor((my - Y0) / CS);
-      markCell(cc, rr);
+    if (mx > W - 110 && my > 84 && my < 112) {
+      auto = !auto; K.sfx('click');
+      if (auto) { for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) if (called[card[c][r].n] && !card[c][r].free) card[c][r].m = true; checkLines(); }
+      return;
     }
+    if (mx > X0 && mx < X0 + 5 * CS && my > Y0 && my < Y0 + 5 * CS) markCell(Math.floor((mx - X0) / CS), Math.floor((my - Y0) / CS));
   });
 
   function update(dt) {
     if (paused || !card) return;
-    fx.update(dt); ballT += dt; idle += dt;
-    if (bingoFlash > 0) bingoFlash -= dt;
-    if (ballT >= interval() && pool.length) { ballT = 0; drawBall(); }
-    if (!pool.length && ballT > 0) { /* fin del bombo */ }
+    fx.update(dt); flash = Math.max(0, flash - dt * 1.5); shake = Math.max(0, shake - dt * 3);
+    if (over) return;
+    ballT += dt;
+    var prog = Math.min(1, ballT / interval());
+    spin += dt * (1.5 + prog * 8); // el bombo gira más rápido antes de sacar bola
+    if (ballT >= interval()) drawBall();
+  }
+
+  // Bombo: jaula circular con bolas que giran.
+  function drawCage(x, y, r, prog) {
+    g.save(); g.translate(x, y);
+    g.strokeStyle = 'rgba(0,240,255,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+    for (var i = 0; i < 8; i++) {
+      var a = spin + i * Math.PI / 4, bx = Math.cos(a) * (r - 6), by = Math.sin(a) * (r - 6);
+      g.fillStyle = COL[i % 5]; g.shadowColor = COL[i % 5]; g.shadowBlur = 6; g.beginPath(); g.arc(bx, by, 5, 0, 7); g.fill();
+    }
+    g.shadowBlur = 0; g.strokeStyle = '#ff2bd6'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r - 14, -Math.PI / 2, -Math.PI / 2 + prog * 2 * Math.PI); g.stroke();
+    g.restore();
+  }
+
+  function neon(s, x, y, size, color, align) {
+    g.font = 'bold ' + size + 'px Fredoka, system-ui, sans-serif'; g.textAlign = align || 'left';
+    g.shadowColor = color; g.shadowBlur = 12; g.fillStyle = color; g.fillText(s, x, y); g.shadowBlur = 0; g.textAlign = 'left';
   }
 
   function draw() {
+    g.save();
+    if (shake > 0) g.translate((Math.random() - 0.5) * shake * 12, (Math.random() - 0.5) * shake * 12);
     var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
-    g.fillStyle = k; g.fillRect(0, 0, W, H);
-    g.font = 'bold 30px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 14; g.fillStyle = '#ff2bd6';
-    g.fillText('BINGO NEON', W / 2, 40); g.shadowBlur = 0; g.textAlign = 'left';
+    g.fillStyle = k; g.fillRect(-10, -10, W + 20, H + 20);
+    g.strokeStyle = 'rgba(255,43,214,.12)'; for (var y = 0; y < H; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    neon('BINGO NEON', W / 2, 42, 32, '#ff2bd6', 'center');
     g.font = '14px Fredoka, system-ui, sans-serif'; g.fillStyle = '#fff';
-    g.fillText('Puntos ' + score + ' · Líneas ' + lines + ' · Ronda ' + round, 16, 66);
-    // bola actual
-    var bx = 70, by = 112, br = 40, sc = Math.min(1, ballT * 6);
-    g.save(); g.translate(bx, by); g.scale(sc, sc);
-    g.shadowColor = '#ffe600'; g.shadowBlur = 18; g.fillStyle = '#ffe600'; g.beginPath(); g.arc(0, 0, br, 0, 7); g.fill();
-    g.shadowBlur = 0; g.fillStyle = '#1a0b3b'; g.font = 'bold 26px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
-    g.fillText(ball === null ? '–' : (LET[Math.floor((ball - 1) / 15)] + ball), 0, 10); g.restore(); g.textAlign = 'left';
-    // últimas bolas
-    lastBalls.forEach(function (n, i) { g.fillStyle = 'rgba(255,255,255,' + (1 - i * 0.14) + ')'; g.font = 'bold 14px Fredoka, system-ui, sans-serif'; g.fillText(String(n), 130 + i * 40, 118); });
-    g.fillStyle = 'rgba(0,240,255,.8)'; g.font = '13px Fredoka, system-ui, sans-serif'; g.fillText('Bolas restantes: ' + pool.length, 130, 140);
-    // botón AUTO
+    g.fillText('Puntos ' + score + '  ·  Ronda ' + round + '  ·  Líneas ' + winLines.length, 16, 66);
+    // Bombo + bola actual
+    drawCage(70, 118, 46, Math.min(1, ballT / interval()));
+    var bounce = ball !== null ? Math.max(0, 1 - ballT * 4) : 0;
+    g.save(); g.translate(70, 118 - bounce * 14);
+    var sc = 1 + bounce * 0.2;
+    g.scale(sc, sc);
+    var lc = ball === null ? '#ffffff' : COL[Math.floor((ball - 1) / 15)];
+    g.shadowColor = lc; g.shadowBlur = 18; g.fillStyle = lc; g.beginPath(); g.arc(0, 0, 28, 0, 7); g.fill();
+    g.shadowBlur = 0; g.fillStyle = '#1a0b3b'; g.font = 'bold 20px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText(ball === null ? '?' : (LET[Math.floor((ball - 1) / 15)] + ball), 0, 7); g.restore(); g.textAlign = 'left';
+    // Últimas bolas
+    lastBalls.forEach(function (n, i) {
+      g.globalAlpha = 1 - i * 0.14; g.fillStyle = COL[Math.floor((n - 1) / 15)];
+      g.beginPath(); g.arc(140 + i * 40, 118, 15, 0, 7); g.fill();
+      g.fillStyle = '#1a0b3b'; g.font = 'bold 13px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), 140 + i * 40, 123); g.textAlign = 'left';
+    });
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(0,240,255,.85)'; g.font = '13px Fredoka, system-ui, sans-serif'; g.fillText('Bolas en el bombo: ' + pool.length, 140, 152);
+    // Botón AUTO
     g.fillStyle = auto ? '#39ff14' : '#1a0b3b'; g.fillRect(W - 110, 84, 96, 28); g.strokeStyle = '#39ff14'; g.lineWidth = 2; g.strokeRect(W - 110, 84, 96, 28);
     g.fillStyle = auto ? '#1a0b3b' : '#39ff14'; g.font = 'bold 13px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('AUTO ' + (auto ? 'SÍ' : 'NO'), W - 62, 102); g.textAlign = 'left';
-    // cabecera B I N G O
+    // Cartón
     for (var c = 0; c < 5; c++) {
       g.fillStyle = COL[c]; g.font = 'bold 26px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
       g.shadowColor = COL[c]; g.shadowBlur = 10; g.fillText(LET[c], X0 + c * CS + CS / 2, Y0 - 12); g.shadowBlur = 0;
       for (var r = 0; r < 5; r++) {
-        var cell = card[c][r], x = X0 + c * CS + 3, y = Y0 + r * CS + 3, s = CS - 6;
-        g.fillStyle = cell.m ? 'rgba(57,255,20,.25)' : 'rgba(20,10,50,.95)'; g.fillRect(x, y, s, s);
-        g.strokeStyle = cell.m ? '#39ff14' : 'rgba(255,255,255,.25)'; g.lineWidth = cell.m ? 3 : 1; g.strokeRect(x, y, s, s);
-        if (cell.free) { g.fillStyle = '#ffe600'; g.font = 'bold 14px Fredoka, system-ui, sans-serif'; g.fillText('★', x + s / 2, y + s / 2 + 6); }
-        else { g.fillStyle = cell.m ? '#39ff14' : '#ffffff'; g.font = 'bold 22px Fredoka, system-ui, sans-serif'; g.fillText(String(cell.n), x + s / 2, y + s / 2 + 8); }
+        var cell = card[c][r], x = X0 + c * CS + 3, yy = Y0 + r * CS + 3, s = CS - 6;
+        var justCalled = !cell.free && ball === cell.n;
+        g.fillStyle = cell.m ? 'rgba(57,255,20,.28)' : 'rgba(20,10,50,.95)'; g.fillRect(x, yy, s, s);
+        g.strokeStyle = cell.m ? '#39ff14' : (justCalled ? '#ffe600' : 'rgba(255,255,255,.25)'); g.lineWidth = cell.m ? 3 : (justCalled ? 3 : 1); g.strokeRect(x, yy, s, s);
+        if (cell.free) { g.fillStyle = '#ffe600'; g.font = 'bold 22px Fredoka, system-ui, sans-serif'; g.fillText('★', x + s / 2, yy + s / 2 + 8); }
+        else if (cell.m) { g.fillStyle = '#39ff14'; g.beginPath(); g.arc(x + s / 2, yy + s / 2, 10, 0, 7); g.fill(); g.fillStyle = '#1a0b3b'; g.font = 'bold 14px Fredoka, system-ui, sans-serif'; g.fillText('✓', x + s / 2, yy + s / 2 + 5); }
+        else { g.fillStyle = '#ffffff'; g.font = 'bold 22px Fredoka, system-ui, sans-serif'; g.fillText(String(cell.n), x + s / 2, yy + s / 2 + 8); }
       }
     }
     g.textAlign = 'left';
-    if (bingoFlash > 0) { g.globalAlpha = Math.min(1, bingoFlash); g.fillStyle = 'rgba(255,230,0,.18)'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    // Líneas ganadas resaltadas
+    winLines.forEach(function (id) {
+      g.strokeStyle = '#ffe600'; g.lineWidth = 5; g.shadowColor = '#ffe600'; g.shadowBlur = 14; g.beginPath();
+      var n = id[0], idx = parseInt(id[1]) ;
+      if (n === 'r') { g.moveTo(X0 + 6, Y0 + idx * CS + CS / 2); g.lineTo(X0 + 5 * CS - 6, Y0 + idx * CS + CS / 2); }
+      else if (n === 'c') { g.moveTo(X0 + idx * CS + CS / 2, Y0 + 6); g.lineTo(X0 + idx * CS + CS / 2, Y0 + 5 * CS - 6); }
+      else if (id === 'd1') { g.moveTo(X0 + 6, Y0 + 6); g.lineTo(X0 + 5 * CS - 6, Y0 + 5 * CS - 6); }
+      else { g.moveTo(X0 + 5 * CS - 6, Y0 + 6); g.lineTo(X0 + 6, Y0 + 5 * CS - 6); }
+      g.stroke(); g.shadowBlur = 0;
+    });
+    g.strokeStyle = '#ff2bd6'; g.lineWidth = 3; g.shadowColor = '#ff2bd6'; g.shadowBlur = 12; g.strokeRect(X0 - 2, Y0 - 2, 5 * CS + 4, 5 * CS + 4); g.shadowBlur = 0;
+    // Tabla de premios
+    var prizes = [['LÍNEA', '+' + LINE_PRIZE, '#ffe600'], ['CARTÓN LLENO', '+' + FULL_PRIZE, '#39ff14'], ['FALLO', '-' + MISS, '#ff3860']];
+    prizes.forEach(function (p, i) {
+      var px = 16 + i * 128;
+      g.fillStyle = 'rgba(20,10,50,.95)'; g.fillRect(px, 500, 120, 40);
+      g.strokeStyle = p[2]; g.lineWidth = 2; g.strokeRect(px, 500, 120, 40);
+      g.fillStyle = p[2]; g.font = 'bold 12px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(p[0], px + 60, 516);
+      g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.fillText(p[1], px + 60, 534); g.textAlign = 'left';
+    });
+    if (flash > 0) { g.globalAlpha = flash * 0.25; g.fillStyle = '#ffe600'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     fx.draw(g);
-    g.font = '12px Fredoka, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)';
-    g.fillText('Toca un número cuando salga. Fallar resta 5 puntos. Línea = 100 · Juego sin dinero real.', 14, H - 12);
+    g.restore();
   }
 
   newCard(true); K.stopMusic();
-  K.overlay('Bingo Neon', 'Marca los números que salgan de la bola. Completa una línea (fila, columna o diagonal) para ganar puntos.', '¡Jugar!', function () { paused = false; K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); setTimeout(function () { }, 0); });
-  // Bombo inicial: primera bola al empezar
+  K.overlay('Bingo Neon', 'Marca los números que salgan del bombo. Cada línea da premio; el cartón lleno da el gran premio. Gratis, sin dinero real.', '¡Jugar!', function () { paused = false; K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); });
   K.loop(function (dt) {
     if (K.took('pause')) togglePause();
-    if (K.took('space') && !paused && pool.length) { ballT = 0; drawBall(); }
+    if (K.took('space') && !paused && !over) { ballT = interval(); }
     if (K.took('a')) { auto = !auto; }
     update(dt); draw();
   });
