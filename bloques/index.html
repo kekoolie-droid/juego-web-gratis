@@ -9,13 +9,33 @@
 <style>@font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
 html,body{margin:0;height:100%;background:#fff0f7;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh;width:auto;height:auto;aspect-ratio:16/9;display:block}
+.tools{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+.tools a,.tools button{pointer-events:auto;font:700 18px Fredoka,system-ui,sans-serif;background:rgba(255,255,255,.92);color:#7a1640;border:0;border-radius:999px;padding:8px 16px;box-shadow:0 4px 10px rgba(214,51,108,.2);text-decoration:none;cursor:pointer}
 </style>
 </head>
-<body>
+<body><div class="tools"><a href="../">← Menú</a><button id="mute" aria-label="Silenciar">🔊</button></div>
 <canvas id="c" width="960" height="540"></canvas>
 <script>
 (()=>{
 const cv=document.getElementById('c'),g=cv.getContext('2d');
+// ---- Música chiptune y silencio ----
+let AC=null,master=null,muted=false,nextT=0,step=0;
+const SONG={st:.18,mel:[659,0,494,523,587,0,523,494,440,0,440,523,659,0,587,523,494,0,494,523,587,0,659,0,523,0,440,0,440,0,0,0],bass:[220,220,165,165,196,196,165,165]};
+function audioInit(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    master=AC.createGain();master.gain.value=muted?0:.35;master.connect(AC.destination);nextT=AC.currentTime+.1}
+  if(AC.state==='suspended')AC.resume();
+}
+function tone(f,t0,d,type,v){const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(v,t0);gn.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(gn);gn.connect(master);o.start(t0);o.stop(t0+d+.02)}
+setInterval(()=>{if(!AC)return;while(nextT<AC.currentTime+.12){const i=step%SONG.mel.length;
+  if(SONG.mel[i])tone(SONG.mel[i],nextT,SONG.st*.8,'square',.06);
+  if(i%4===0)tone(SONG.bass[(i/4|0)%SONG.bass.length],nextT,SONG.st*3,'triangle',.16);step++;nextT+=SONG.st}},40);
+function setMute(m){muted=m;if(master)master.gain.value=m?0:.35;const b=document.getElementById('mute');if(b)b.textContent=m?'🔇':'🔊'}
+addEventListener('pointerdown',audioInit);
+addEventListener('keydown',e=>{audioInit();if(e.code==='KeyM')setMute(!muted)});
+document.getElementById('mute').onclick=()=>setMute(!muted);
+
 const W=960,H=540,FONT='Fredoka,system-ui,sans-serif';
 const COLS=10,ROWS=20,CS=24,BX=360,BY=30;
 const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]]};
