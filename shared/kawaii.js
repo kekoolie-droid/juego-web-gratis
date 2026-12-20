@@ -223,7 +223,9 @@
       '#kbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:4px 0 8px}' +
       '#kbar a,#kbar button{font:600 17px Fredoka,system-ui,sans-serif;border:0;border-radius:999px;padding:8px 16px;background:#1a0b3b;color:#00f0ff;text-decoration:none;box-shadow:0 0 0 2px #00f0ff,0 0 14px rgba(0,240,255,.6);cursor:pointer}' +
       '#kbar a:active,#kbar button:active{transform:translateY(3px);box-shadow:none}' +
-      '#stage{position:relative;width:min(96vw,640px)}' +
+'#kfoot{width:min(96vw,640px);display:flex;justify-content:space-between;align-items:center;background:#1a0b3b;color:#ffe600;border-radius:0 0 18px 18px;padding:8px 14px;box-sizing:border-box;margin-top:-6px;font-weight:600;font-size:16px;box-shadow:0 0 0 2px #ff2bd6}' +
+      '#kfoot .kbrand{color:#00f0ff;font-size:13px;letter-spacing:2px}' +
+            '#stage{position:relative;width:min(96vw,640px)}' +
       '#stage canvas{width:100%;height:auto;display:block;border-radius:18px;background:#070214;box-shadow:0 0 0 3px #ff2bd6,0 0 34px rgba(255,43,214,.45);image-rendering:pixelated}' +
       '.kov{position:absolute;inset:0;background:rgba(7,2,20,.9);display:flex;align-items:center;justify-content:center;border-radius:18px}' +
       '.kbox{text-align:center;padding:14px;max-width:88%}' +
@@ -242,9 +244,13 @@
     css();
     var st = document.getElementById('stage'), cv = document.getElementById('c');
     var bar = document.createElement('nav'); bar.id = 'kbar';
-    bar.innerHTML = '<a href="../index.html">← Menú</a><button id="kre">↺ Reiniciar</button><button id="kpa">Pausa</button><button id="kmu" title="Sonido (M)">🔊</button>';
+    bar.innerHTML = '<a href="../index.html">← Menú</a><button id="kre">↺ Reiniciar</button><button id="kpa">Pausa</button><button id="kmu" title="Sonido (M)">🔊</button><button id="kfs" title="Pantalla completa">⛶</button>';
     document.body.insertBefore(bar, st);
     bar.querySelector('#kre').onclick = function () { K.sfx('click'); o.restart && o.restart(); };
+    bar.querySelector('#kfs').onclick = function () { var el = st; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
+    var foot = document.createElement('div'); foot.id = 'kfoot';
+    foot.innerHTML = '<span>' + (document.title.split(' · ')[0] || 'Juego') + '</span><span class="kbrand">NEON G · gratis</span>';
+    st.parentNode.insertBefore(foot, st.nextSibling);
     bar.querySelector('#kpa').onclick = function () { o.pause && o.pause(); };
     var mu = bar.querySelector('#kmu');
     K.muBtn = mu;

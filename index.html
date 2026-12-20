@@ -5,83 +5,88 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEON G · Juegos retro gratis en el navegador</title>
-<meta name="description" content="NEON G: juegos retro gratis y sin instalar. Plataformas, Tetris, memoria, serpiente, damas, bingo y rasca virtual. Estética ochentera y noventera.">
+<meta name="description" content="NEON G: juegos retro gratis para jugar ya, sin instalar. Plataformas, puzle, damas, bingo, rasca virtual y memoria. Estética neón ochentera.">
 <meta name="robots" content="index,follow">
 <style>
 @font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;font-family:Fredoka,system-ui,sans-serif;color:#f5e9ff;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#3b1470 0,#120628 45%,#070214 100%);overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,240,255,.05) 0 1px,transparent 1px 4px);z-index:0}
-header{position:relative;z-index:1;text-align:center;padding:48px 20px 14px}
-h1{margin:0;font-size:clamp(40px,9vw,76px);letter-spacing:4px;color:#ff2bd6;text-shadow:0 0 6px #fff,0 0 18px #ff2bd6,0 0 40px #ff2bd6;font-weight:700}
-.sun{height:6px;width:min(560px,90vw);margin:14px auto 0;background:linear-gradient(90deg,#ffe600,#ff9f1c,#ff2bd6,#3d7bff,#00f0ff);border-radius:6px;box-shadow:0 0 16px #ff2bd6}
-header p{font-size:clamp(16px,3vw,21px);margin:14px 0 0;color:#00f0ff;text-shadow:0 0 8px rgba(0,240,255,.7)}
-main{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;max-width:1120px;margin:20px auto;padding:10px 20px 30px}
-.card{background:linear-gradient(180deg,#1d0c3e,#0c0420);border:2px solid #ff2bd6;border-radius:18px;padding:18px;box-shadow:0 0 0 3px #070214,0 0 22px rgba(255,43,214,.45);display:flex;flex-direction:column;gap:8px;transition:transform .15s}
-.card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 0 0 3px #070214,0 0 30px #00f0ff}
-.thumb{height:120px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:58px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
-.card h2{margin:4px 0 0;font-size:26px;color:#ffe600;text-shadow:0 0 8px rgba(255,230,0,.6)}
-.card p{margin:0;font-size:16px;line-height:1.35;flex:1;color:#e9d8ff}
-.tag{font-size:12px;letter-spacing:2px;color:#00f0ff;text-transform:uppercase}
-.btn{align-self:flex-start;margin-top:6px;padding:11px 26px;border-radius:999px;background:#ffe600;color:#1a0b3b;text-decoration:none;font-weight:700;font-size:19px;box-shadow:0 5px 0 #c9a800,0 0 16px rgba(255,230,0,.6)}
-.btn:hover{filter:brightness(1.1)}
-footer{position:relative;z-index:1;text-align:center;padding:10px 20px 40px;font-size:16px;color:#c9b6e6}
+body{margin:0;font-family:Fredoka,system-ui,sans-serif;color:#f5e9ff;min-height:100vh;background:#0d0820}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:12px 20px;background:rgba(13,8,32,.94);border-bottom:2px solid #ff2bd6;box-shadow:0 4px 18px rgba(255,43,214,.35)}
+.logo{font-size:30px;font-weight:700;color:#ffe600;text-shadow:0 0 10px #ff9f1c,0 0 2px #fff;letter-spacing:2px;white-space:nowrap}
+.logo span{color:#00f0ff;text-shadow:0 0 10px #00f0ff}
+.search{flex:1;max-width:360px;margin-left:auto;background:#1d0c3e;border:2px solid #00f0ff;border-radius:999px;padding:9px 18px;color:#c9b6e6;font-size:16px}
+nav.cats{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px 4px;max-width:1200px;margin:0 auto}
+.chip{font:600 16px Fredoka,system-ui,sans-serif;border:2px solid #00f0ff;background:#140a2e;color:#00f0ff;border-radius:999px;padding:6px 16px;cursor:pointer;box-shadow:0 0 10px rgba(0,240,255,.25)}
+.chip.on,.chip:hover{background:#ffe600;color:#1a0b3b;border-color:#ffe600;box-shadow:0 0 14px #ffe600}
+h2.sec{max-width:1200px;margin:18px auto 6px;padding:0 20px;font-size:26px;color:#ff2bd6;text-shadow:0 0 10px rgba(255,43,214,.6)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;max-width:1200px;margin:0 auto;padding:10px 20px 40px}
+.tile{position:relative;display:block;text-decoration:none;color:#fff;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:var(--g);box-shadow:0 0 0 2px #0d0820,0 0 0 4px var(--c),0 10px 24px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 0 0 2px #0d0820,0 0 0 4px var(--c),0 0 30px var(--c)}
+.tile .art{position:absolute;inset:0 0 56px 0;display:flex;align-items:center;justify-content:center;font-size:86px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.tile .band{position:absolute;left:0;right:0;bottom:0;padding:14px 14px 12px;background:linear-gradient(transparent,rgba(13,8,32,.95) 45%);display:flex;flex-direction:column;gap:2px}
+.tile h3{margin:0;font-size:26px;font-weight:700;color:#fff;text-shadow:0 2px 0 #1a0b3b,0 0 12px var(--c)}
+.tile p{margin:0;font-size:14px;color:#e9d8ff}
+.badge{position:absolute;top:10px;left:10px;background:var(--c);color:#1a0b3b;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+footer{text-align:center;padding:20px 20px 40px;font-size:15px;color:#9f8dc2;border-top:1px solid rgba(255,43,214,.3)}
 footer a{color:#00f0ff;margin:0 10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>NEON G</h1>
-  <div class="sun"></div>
-  <p>Juegos retro gratis para jugar ya, sin instalar nada.</p>
+  <div class="logo">NEON <span>G</span></div>
+  <div class="search">Buscar juego…</div>
 </header>
-<main>
-  <section class="card" style="--a:#ff2bd6;--b:#3d1466">
-    <div class="thumb">🐾</div>
-    <span class="tag">Plataformas · 3 mundos</span>
-    <h2>Mochi Saltarín</h2>
-    <p>Salta, aplasta enemigos, recoge estrellas y cambia de mundo con música nueva en cada uno.</p>
-    <a class="btn" href="mochi/">¡Jugar!</a>
-  </section>
-  <section class="card" style="--a:#00f0ff;--b:#0b2b4a">
-    <div class="thumb">🧱</div>
-    <span class="tag">Puzle · Tetris neón</span>
-    <h2>Bloques Neon</h2>
-    <p>Gira y encaja las piezas. Cada 10 líneas sube el nivel y la música se transforma.</p>
-    <a class="btn" href="bloques/">¡Jugar!</a>
-  </section>
-  <section class="card" style="--a:#ffe600;--b:#4a2a0b">
-    <div class="thumb">🃏</div>
-    <span class="tag">Memoria · Rondas</span>
-    <h2>Memoria Neon</h2>
-    <p>Encuentra las 8 parejas con menos movimientos. Las rachas suman más puntos.</p>
-    <a class="btn" href="emparejar/">¡Jugar!</a>
-  </section>
-  <section class="card" style="--a:#39ff14;--b:#0b3a1a">
-    <div class="thumb">♟️</div>
-    <span class="tag">Tablero · CPU</span>
-    <h2>Damas Neon</h2>
-    <p>Captura obligatoria y dobles saltos. La CPU sube de nivel cada vez que pierdes.</p>
-    <a class="btn" href="damas/">¡Jugar!</a>
-  </section>
-  <section class="card" style="--a:#ff9f1c;--b:#4a1a0b">
-    <div class="thumb">🎱</div>
-    <span class="tag">Bingo · Clásico</span>
-    <h2>Bingo Neon</h2>
-    <p>Marca los números que salen en el bombo y completa líneas. Gratis y sin prisas.</p>
-    <a class="btn" href="bingo/">¡Jugar!</a>
-  </section>
-  <section class="card" style="--a:#3d7bff;--b:#0b1a4a">
-    <div class="thumb">🎰</div>
-    <span class="tag">Rasca · Monedas virtuales</span>
-    <h2>Rasca Neon</h2>
-    <p>Rasca tarjetas y busca tres iguales. Solo monedas virtuales: sin dinero real ni compras.</p>
-    <a class="btn" href="rasca/">¡Jugar!</a>
-  </section>
+<nav class="cats" id="cats">
+  <button class="chip on" data-c="all">Todos</button>
+  <button class="chip" data-c="arcade">Arcade</button>
+  <button class="chip" data-c="puzle">Puzle</button>
+  <button class="chip" data-c="mesa">Mesa</button>
+  <button class="chip" data-c="azar">Azar</button>
+</nav>
+<h2 class="sec">Juegos destacados</h2>
+<main id="grid">
+  <a class="tile" data-cat="arcade" href="mochi/" style="--c:#ff2bd6;--g:linear-gradient(135deg,#ff2bd6,#3d1466)">
+    <span class="badge">POPULAR</span><div class="art">🐾</div>
+    <div class="band"><h3>Mochi Saltarín</h3><p>Plataformas · 3 mundos · música distinta</p></div>
+  </a>
+  <a class="tile" data-cat="puzle" href="bloques/" style="--c:#00f0ff;--g:linear-gradient(135deg,#00f0ff,#0b2b4a)">
+    <span class="badge">TETRIS</span><div class="art">🧱</div>
+    <div class="band"><h3>Bloques Neon</h3><p>Gira y encaja · sube de nivel</p></div>
+  </a>
+  <a class="tile" data-cat="puzle" href="emparejar/" style="--c:#ffe600;--g:linear-gradient(135deg,#ffe600,#4a2a0b)">
+    <span class="badge">NUEVO</span><div class="art">🃏</div>
+    <div class="band"><h3>Memoria Neon</h3><p>Parejas con menos movimientos</p></div>
+  </a>
+  <a class="tile" data-cat="mesa" href="damas/" style="--c:#39ff14;--g:linear-gradient(135deg,#39ff14,#0b3a1a)">
+    <span class="badge">NUEVO</span><div class="art">♟️</div>
+    <div class="band"><h3>Damas Neon</h3><p>Contra la CPU · cada victoria la sube</p></div>
+  </a>
+  <a class="tile" data-cat="mesa" href="bingo/" style="--c:#ff9f1c;--g:linear-gradient(135deg,#ff9f1c,#4a1a0b)">
+    <span class="badge">NUEVO</span><div class="art">🎱</div>
+    <div class="band"><h3>Bingo Neon</h3><p>Bombo, líneas y cartón lleno</p></div>
+  </a>
+  <a class="tile" data-cat="azar" href="rasca/" style="--c:#3d7bff;--g:linear-gradient(135deg,#3d7bff,#0b1a4a)">
+    <span class="badge">NUEVO</span><div class="art">🎰</div>
+    <div class="band"><h3>Rasca Neon</h3><p>Monedas virtuales · sin dinero real</p></div>
+  </a>
 </main>
 <footer>
-  <a href="privacidad.html">Política de privacidad</a> · <a href="contacto.html">Contacto</a>
-  <p>© NEON G · Sin dinero real, sin apuestas, sin registro.</p>
+  NEON G · Juegos gratis, sin dinero real ni compras ·
+  <a href="privacidad.html">Privacidad</a> · <a href="contacto.html">Contacto</a>
 </footer>
+<script>
+  // Filtro por categoría
+  var chips = document.querySelectorAll('.chip');
+  chips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.remove('on'); });
+      ch.classList.add('on');
+      var cat = ch.dataset.c;
+      document.querySelectorAll('.tile').forEach(function (t) {
+        t.style.display = (cat === 'all' || t.dataset.cat === cat) ? '' : 'none';
+      });
+    });
+  });
+</script>
 </body>
 </html>
