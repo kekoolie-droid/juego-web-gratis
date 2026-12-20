@@ -47,6 +47,7 @@
     var n = pool.shift(); called[n] = true; ball = n; lastBalls.unshift(n); if (lastBalls.length > 6) lastBalls.pop();
     ballT = 0; K.sfx('tick'); shake = 0.25;
     var li = Math.floor((n - 1) / 15), col = COL[li];
+    fx = fx || new K.Fx(); fx.text(W / 2, 236, 'BINGO'[li] + '-' + n, col);
     fx.burst(70, 112, col, 24, 4);
     if (auto) for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) { var k = card[c][r]; if (k.n === n && !k.free) { k.m = true; k.pop = 1; } }
     checkLines();
@@ -207,7 +208,7 @@
   }
 
   newCard(true); K.stopMusic();
-  K.overlay('Bingo Neon', 'Marca los números que salgan del bombo. Cada línea da premio; el cartón lleno da el gran premio. Gratis, sin dinero real.', '¡Jugar!', function () { paused = false; ballT = interval(); K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); });
+  K.overlay('Bingo Neon', '1. Toca cada número que salga del bombo. 2. Completa una línea para ganar premio. 3. Cartón lleno = gran premio. Pulsa AUTO si no quieres marcar a mano. Gratis, sin dinero real.', '¡Jugar!', function () { paused = false; ballT = interval(); K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); });
   K.loop(function (dt) {
     if (K.took('pause')) togglePause();
     if (K.took('space') && !paused && !over) { ballT = interval(); }
