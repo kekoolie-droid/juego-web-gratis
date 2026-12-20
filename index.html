@@ -27,6 +27,23 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:
 .tile h3{margin:0;font-size:26px;font-weight:700;color:#fff;text-shadow:0 2px 0 #1a0b3b,0 0 12px var(--c)}
 .tile p{margin:0;font-size:14px;color:#e9d8ff}
 .badge{position:absolute;top:10px;left:10px;background:var(--c);color:#1a0b3b;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.pbtn{font:600 16px Fredoka,system-ui,sans-serif;border:2px solid #ff2bd6;background:#140a2e;color:#ffe600;border-radius:999px;padding:7px 16px;cursor:pointer;white-space:nowrap}
+.pbtn:hover{box-shadow:0 0 14px #ff2bd6}
+.modal{position:fixed;inset:0;background:rgba(7,2,20,.85);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.mbox{background:#1d0c3e;border:2px solid #ff2bd6;border-radius:18px;padding:22px;width:min(92vw,380px);box-shadow:0 0 30px rgba(255,43,214,.5)}
+.mbox h3{margin:0 0 8px;color:#ffe600;font-size:24px}
+.mbox p{margin:6px 0;font-size:15px;color:#e9d8ff;line-height:1.35}
+.mbox input{width:100%;padding:10px 14px;border-radius:12px;border:2px solid #00f0ff;background:#0d0820;color:#fff;font:600 17px Fredoka,system-ui,sans-serif}
+.av{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.av button{font-size:26px;border:2px solid transparent;border-radius:12px;background:#140a2e;padding:4px 8px;cursor:pointer}
+.av button.on{border-color:#ffe600;box-shadow:0 0 10px #ffe600}
+.recs{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.recs td{padding:4px 2px;border-bottom:1px solid rgba(255,43,214,.25)}
+.recs td:last-child{text-align:right;color:#39ff14;font-weight:700}
+.mact{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.mact button{font:600 16px Fredoka,system-ui,sans-serif;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;background:#ffe600;color:#1a0b3b}
+.mact button.alt{background:#140a2e;color:#00f0ff;box-shadow:0 0 0 2px #00f0ff}
 footer{text-align:center;padding:20px 20px 40px;font-size:15px;color:#9f8dc2;border-top:1px solid rgba(255,43,214,.3)}
 footer a{color:#00f0ff;margin:0 10px}
 </style>
@@ -35,6 +52,7 @@ footer a{color:#00f0ff;margin:0 10px}
 <header>
   <div class="logo">NEON <span>G</span></div>
   <div class="search">Buscar juego…</div>
+  <button class="pbtn" id="pbtn">👤 Crear perfil</button>
 </header>
 <nav class="cats" id="cats">
   <button class="chip on" data-c="all">Todos</button>
@@ -74,7 +92,44 @@ footer a{color:#00f0ff;margin:0 10px}
   NEON G · Juegos gratis, sin dinero real ni compras ·
   <a href="privacidad.html">Privacidad</a> · <a href="contacto.html">Contacto</a>
 </footer>
+<div class="modal" id="modal"><div class="mbox">
+  <h3>Tu perfil</h3>
+  <p>Perfil local: se guarda solo en este navegador. Sin contraseña, sin email y sin datos personales.</p>
+  <input id="nick" maxlength="14" placeholder="Tu apodo">
+  <div class="av" id="avs"></div>
+  <table class="recs" id="recs"></table>
+  <div class="mact"><button class="alt" id="cancel">Cerrar</button><button id="save">Guardar</button></div>
+</div></div>
 <script>
+  // Perfil local (apodo, avatar y récords guardados en el navegador)
+  var AV = ['🐾', '🧱', '🃏', '♟️', '🎱', '🎰', '👾', '🌟'];
+  var GAMES = [['Mochi Saltarín', 'kk_mochi', ''], ['Bloques Neon', 'kk_bloques', ''], ['Memoria Neon', 'kk_memoria', ''], ['Damas Neon (racha)', 'kk_damas', ''], ['Bingo Neon', 'kk_bingo', '']];
+  function getP() { try { return JSON.parse(localStorage.getItem('kk_profile')) || null; } catch (e) { return null; } }
+  var prof = getP(), pick = prof ? prof.av : AV[0];
+  function paintBtn() { document.getElementById('pbtn').textContent = prof ? (prof.av + ' ' + prof.nick) : '👤 Crear perfil'; }
+  function paintAv() { document.getElementById('avs').innerHTML = AV.map(function (a) { return '<button data-a="' + a + '" class="' + (a === pick ? 'on' : '') + '">' + a + '</button>'; }).join(''); }
+  function paintRecs() {
+    document.getElementById('recs').innerHTML = GAMES.map(function (g) {
+      var v = 0; try { v = +localStorage.getItem(g[1]) || 0; } catch (e) {}
+      return '<tr><td>' + g[0] + '</td><td>' + v + '</td></tr>';
+    }).join('');
+  }
+  document.getElementById('pbtn').onclick = function () {
+    prof = getP(); pick = prof ? prof.av : AV[0];
+    document.getElementById('nick').value = prof ? prof.nick : '';
+    paintAv(); paintRecs(); document.getElementById('modal').classList.add('on');
+  };
+  document.getElementById('cancel').onclick = function () { document.getElementById('modal').classList.remove('on'); };
+  document.getElementById('avs').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; pick = b.dataset.a; paintAv(); };
+  document.getElementById('save').onclick = function () {
+    var nick = document.getElementById('nick').value.trim().slice(0, 14);
+    if (!nick) { document.getElementById('nick').placeholder = 'Escribe un apodo'; return; }
+    prof = { nick: nick, av: pick };
+    try { localStorage.setItem('kk_profile', JSON.stringify(prof)); } catch (e) {}
+    paintBtn(); document.getElementById('modal').classList.remove('on');
+  };
+  paintBtn();
+
   // Filtro por categoría
   var chips = document.querySelectorAll('.chip');
   chips.forEach(function (ch) {

@@ -107,6 +107,7 @@
     if (paused || !card) return;
     fx.update(dt); flash = Math.max(0, flash - dt * 1.5); shake = Math.max(0, shake - dt * 3);
     dispScore += (score - dispScore) * Math.min(1, dt * 8);
+    if (score > 0) K.hi('bingo', score);
     for (var pc = 0; pc < 5; pc++) for (var pr = 0; pr < 5; pr++) if (card[pc][pr].pop) card[pc][pr].pop = Math.max(0, card[pc][pr].pop - dt * 3.5);
     if (over) return;
     ballT += dt;
