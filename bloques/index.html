@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:#fff0f7;overflow:hidden;touch-action:n
 .tools a,.tools button{pointer-events:auto;font:700 18px Fredoka,system-ui,sans-serif;background:rgba(255,255,255,.92);color:#7a1640;border:0;border-radius:999px;padding:8px 16px;box-shadow:0 4px 10px rgba(214,51,108,.2);text-decoration:none;cursor:pointer}
 </style>
 </head>
-<body><div class="tools"><a href="../">← Menú</a><button id="mute" aria-label="Silenciar">🔊</button></div>
+<body><div class="tools"><a href="../">← Menú</a><button id="reset">↺ Reiniciar</button><button id="mute" aria-label="Silenciar">🔊</button></div>
 <canvas id="c" width="960" height="540"></canvas>
 <script>
 (()=>{
@@ -230,6 +230,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 board=Array.from({length:ROWS},()=>Array(COLS).fill(null));
 nxt=refill();cur={k:nxt,m:SH[nxt].map(r=>r.slice()),x:3,y:0};
 function loop(){update();draw();requestAnimationFrame(loop)}
+document.getElementById('reset').onclick=()=>newGame();
 loop();
 })();
 </script>
