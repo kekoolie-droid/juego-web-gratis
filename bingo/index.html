@@ -10,7 +10,7 @@
 </head>
 <body>
 <div id="stage"><canvas id="c" width="400" height="548"></canvas></div>
-<script src="../shared/kawaii.js"></script>
+<script src="../shared/kawaii.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -147,7 +147,7 @@
     g.scale(sc, sc);
     var lc = ball === null ? '#ffffff' : COL[Math.floor((ball - 1) / 15)];
     g.shadowColor = lc; g.shadowBlur = 18; g.fillStyle = lc; g.beginPath(); g.arc(0, 0, 28, 0, 7); g.fill();
-    g.shadowBlur = 0; g.fillStyle = '#1a0b3b'; g.font = 'bold 20px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
+    g.shadowBlur = 0; g.fillStyle = '#1a0b3b'; g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText(ball === null ? '?' : (LET[Math.floor((ball - 1) / 15)] + ball), 0, 7); g.restore(); g.textAlign = 'left';
     // Últimas bolas
     lastBalls.forEach(function (n, i) {
