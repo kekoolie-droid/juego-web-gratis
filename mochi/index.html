@@ -23,7 +23,6 @@
 
   var MOCHI = ['..oooooo..', '.oppppppo.', 'oppppppppo', 'oppkppkppo', 'oppppppppo', 'opppkkpppo', 'obppppppbo', 'oppppppppo', '.oppppppo.', '..oo..oo..'];
   var MP = { o: '#7a2e55', p: '#ff9cc2', k: '#2b1a3a', b: '#ff6f9f' };
-  var SLIME = ['..kkkk..', '.kgggk..', 'kgwkgwgk', 'kggggggk', '.kkkkkk.'];
   var SP = { k: '#2b1a3a', g: '#5fd08a', w: '#ffffff' };
 
   var WORLDS = [
@@ -194,11 +193,9 @@
     ALL.forEach(function (s) {
       var dg = g.createLinearGradient(0, s.y, 0, H); dg.addColorStop(0, world.dirt); dg.addColorStop(1, '#8a3d7a');
       g.save(); g.fillStyle = dg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx(s.x), s.y + 6, s.w, H - s.y, 10); g.fill(); g.stroke(); g.restore();
-      if (TILE_IMG.complete && TILE_IMG.naturalWidth) { g.save(); g.globalAlpha = 0.55; for (var tx = 0; tx < s.w; tx += 48) g.drawImage(TILE_IMG, sx(s.x) + tx, s.y + 12, 48, 32); g.restore(); }
       var gg = g.createLinearGradient(0, s.y, 0, s.y + 14); gg.addColorStop(0, '#c9ffd8'); gg.addColorStop(1, world.grass);
       g.save(); g.fillStyle = gg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx(s.x) - 2, s.y - 2, s.w + 4, 14, 8); g.fill(); g.stroke(); g.restore();
-      g.fillStyle = 'rgba(0,0,0,.08)';
-      for (var c = 0; c < s.w; c += 16) g.fillRect(sx(s.x) + c + 4, s.y + 16 + ((c / 16) % 2) * 10, 6, 4);
+      for (var c = 0; c < s.w; c += 22) { g.beginPath(); g.ellipse(sx(s.x) + c + 8, s.y + 26 + ((c / 22) % 3) * 12, 5, 3, 0, 0, 7); g.fillStyle = 'rgba(42,15,58,.22)'; g.fill(); }
     });
     level.spikes.forEach(function (sp) {
       g.fillStyle = '#2b1a3a';
@@ -208,21 +205,17 @@
       if (c.got) return;
       var w = 4 + Math.abs(Math.sin(timer * 4 + c.x)) * 4;
       var cg = g.createRadialGradient(sx(c.x) - 2, c.y - 2, 1, sx(c.x), c.y, 9); cg.addColorStop(0, '#fffbd0'); cg.addColorStop(0.5, '#ffd65c'); cg.addColorStop(1, '#ff9f1c');
-      if (COIN_IMG.complete && COIN_IMG.naturalWidth) { g.drawImage(COIN_IMG, sx(c.x) - 8, c.y - 8, 16, 16); return; }
       g.save(); g.fillStyle = cg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx(c.x), c.y, w * 0.9, 8, 0, 0, 7); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(sx(c.x) - w * 0.3, c.y - 3, 1.5, 2.5, 0, 0, 7); g.fill(); g.restore();
     });
     level.stars.forEach(function (st) { if (!st.got) drawStar(sx(st.x), st.y + Math.sin(timer * 3) * 3, 9, '#fff6a0', '#b793ff'); });
-    level.enemies.forEach(function (e) { if (!e.dead) K.spr(g, SLIME, SP, sx(e.x), e.y - 10 - (Math.sin(timer * 8 + e.x) > 0 ? 2 : 0), 2, false); });
+    level.enemies.forEach(function (e) { if (!e.dead) drawSlime(sx(e.x) + 8, e.y, timer + e.x * 0.05); });
     var fx = sx(level.goalX);
     g.fillStyle = '#2b1a3a'; g.fillRect(fx, GY - 80, 3, 80);
     g.fillStyle = '#ff6f9f'; g.beginPath(); g.moveTo(fx + 3, GY - 80); g.lineTo(fx + 30, GY - 70); g.lineTo(fx + 3, GY - 60); g.fill();
   }
 
   var BG_IMG = new Image(); BG_IMG.src = 'fondo-montanas.jpg';
-  var MOCHI_IMG = new Image(); MOCHI_IMG.src = 'sprites-mochi-cream.png';
-  var TILE_IMG = new Image(); TILE_IMG.src = 'sprites-tile.png';
-  var COIN_IMG = new Image(); COIN_IMG.src = 'sprites-coin.png';
   // Voz de Mochi: chirridos sintetizados con WebAudio (gratis, sin licencias ni archivos)
   var SAY_NOTES = { 'vamos': [523, 659, 784], 'genial': [659, 784, 988, 1318], 'genial-corto': [880, 1174], 'uy': [494, 370, 294], 'oh-no': [440, 370, 311, 247], 'lo-conseguiste': [523, 659, 784, 1046, 1318] };
   function say(k) {
@@ -236,16 +229,41 @@
       });
     } catch (e) {}
   }
-  function drawMochi(c) {
-    c.save(); c.fillStyle = 'rgba(40,10,60,.25)'; c.beginPath(); c.ellipse(0, 1, 13, 4, 0, 0, 7); c.fill(); c.restore();
-    var gr = c.createRadialGradient(-5, -22, 2, 0, -12, 17); gr.addColorStop(0, '#ffd1ef'); gr.addColorStop(0.6, '#ff6fc1'); gr.addColorStop(1, '#d93a9e');
-    c.save(); c.fillStyle = gr; c.strokeStyle = '#2a0f3a'; c.lineWidth = 2.5; c.beginPath();
-    c.ellipse(0, -12, 13, 12, 0, 0, 7); c.fill(); c.stroke(); c.restore();
-    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(-6, -19, 3.5, 2.2, -0.5, 0, 7); c.fill();
-    c.fillStyle = '#2a0f3a'; c.beginPath(); c.ellipse(-4.5, -12, 2.1, 2.8, 0, 0, 7); c.ellipse(4.5, -12, 2.1, 2.8, 0, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,120,190,.7)'; c.beginPath(); c.ellipse(-8, -8, 2.5, 1.5, 0, 0, 7); c.ellipse(8, -8, 2.5, 1.5, 0, 0, 7); c.fill();
-    c.strokeStyle = '#2a0f3a'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -8.5, 2.2, 0.2, Math.PI - 0.2); c.stroke();
+  // Lenguaje visual único: cuerpo redondeado, contorno #2a0f3a de 3 px, brillo blanco arriba, mejillas rosas.
+  function blob(x, y, rx, ry, c1, c2) {
+    var gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry));
+    gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#2a0f3a'; g.stroke();
+    g.beginPath(); g.ellipse(x - rx * 0.35, y - ry * 0.45, rx * 0.22, ry * 0.14, -0.4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
   }
+  function eye(x, y, r) {
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#2a0f3a'; g.fill();
+    g.beginPath(); g.arc(x + r * 0.35, y - r * 0.35, r * 0.38, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+  }
+  // Protagonista: origen en los pies (0,0). step: fase de paso (-1..1), air: en el aire
+  function drawMochi(c, step, air) {
+    var sq = air ? 1.06 : 1, lift = Math.abs(step || 0) * 3;
+    c.save(); c.scale(1 / sq, sq);
+    blob(0, -19 - lift, 22, 17, '#fffdf6', '#f0dcb8');
+    blob(-8, -2 + (step || 0) * 2, 5, 3, '#fff3d6', '#e3c9a0');
+    blob(8, -2 - (step || 0) * 2, 5, 3, '#fff3d6', '#e3c9a0');
+    g.save(); g.restore();
+    eye(-7, -22 - lift, 3.2); eye(7, -22 - lift, 3.2);
+    g.beginPath(); g.arc(0, -14 - lift, 2.4, 0.2, Math.PI - 0.2); g.lineWidth = 1.6; g.strokeStyle = '#2a0f3a'; g.stroke();
+    g.fillStyle = 'rgba(255,120,170,.6)'; g.beginPath(); g.ellipse(-13, -15 - lift, 4, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(13, -15 - lift, 4, 2.6, 0, 0, 7); g.fill();
+    c.restore();
+  }
+  // Enemigo: slime de la misma familia (mismo contorno y brillo), aplastado al ritmo
+  function drawSlime(x, y, t) {
+    var sq = 1 + Math.sin(t * 6) * 0.07;
+    g.save(); g.translate(x, y); g.scale(1 / sq, sq);
+    blob(0, -10, 14, 11, '#ff9fd0', '#e0479a');
+    eye(-5, -12, 2.2); eye(5, -12, 2.2);
+    g.beginPath(); g.arc(0, -7, 2, 0.2, Math.PI - 0.2); g.lineWidth = 1.5; g.strokeStyle = '#2a0f3a'; g.stroke();
+    g.restore();
+  }
+
   function draw() {
     g.save();
     if (shake > 0) g.translate((Math.random() - 0.5) * shake * 10, (Math.random() - 0.5) * shake * 10);
@@ -260,7 +278,7 @@
     if (p.shield > 0) { g.globalAlpha = 0.35 + Math.sin(timer * 20) * 0.15; g.fillStyle = '#fff6a0'; g.beginPath(); g.arc(px + 8, py + 9, 16, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(p.inv * 14) % 2)) {
       g.save(); g.translate(px + 8, py + 18); g.rotate(tilt); g.scale(1 + (1 - p.sq) * 0.5 - wk, p.sq + wk); // squash & stretch + ciclo de paso
-      if (p.face < 0) g.scale(-1, 1); if (MOCHI_IMG.complete && MOCHI_IMG.naturalWidth) g.drawImage(MOCHI_IMG, -26, -50, 52, 50); else drawMochi(g); g.restore();
+      if (p.face < 0) g.scale(-1, 1); drawMochi(g, p.ground && Math.abs(p.vx) > 20 ? step : 0, !p.ground); g.restore();
     }
     parts.draw(g);
     g.restore();
