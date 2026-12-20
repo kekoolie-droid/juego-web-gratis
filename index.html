@@ -6,7 +6,7 @@
 <title>Mochi Saltarín · Juego web gratis de plataformas</title>
 <meta name="description" content="Juega gratis en el navegador a Mochi Saltarín, un plataformas kawaii con 3 niveles, monedas, enemigos y música. Sin instalación.">
 <meta name="robots" content="index,follow">
-<style>
+<style>@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
 html,body{margin:0;height:100%;background:#ffe9f3;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:absolute;inset:0;margin:auto;max-width:100vw;max-height:100vh;width:auto;height:auto;aspect-ratio:16/9;display:block}
 </style>
@@ -161,7 +161,7 @@ function update(){
 
 // ---------- Dibujo kawaii ----------
 const txt=(s,x,y,align,size,color='#fff')=>{
-  g.font=`bold ${size}px system-ui`;g.textAlign=align;
+  g.font=`bold ${size}px Fredoka,system-ui`;g.textAlign=align;
   g.lineWidth=6;g.strokeStyle='#ff7eb6';g.strokeText(s,x,y);
   g.fillStyle=color;g.fillText(s,x,y);
 };
@@ -246,7 +246,7 @@ function drawPuni(e){
 function drawTouch(){
   g.save();g.globalAlpha=.45;
   for(const k in btn){const b=btn[k];g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill()}
-  g.fillStyle='#ff5c8a';g.font='bold 38px system-ui';g.textAlign='center';
+  g.fillStyle='#d6336c';g.font='bold 38px Fredoka,system-ui';g.textAlign='center';
   g.fillText('◀',btn.l.x,btn.l.y+14);g.fillText('▶',btn.r.x,btn.r.y+14);g.fillText('⬆',btn.j.x,btn.j.y+14);
   g.restore();
 }
@@ -264,25 +264,25 @@ function draw(){
   txt(`★ ${score}   ● ${coins}`,20,72,'left',22,'#fff');
   txt('♥'.repeat(Math.max(lives,0)),MUTE.x-16,38,'right',26,'#ff4d6d');
   g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.roundRect(MUTE.x,MUTE.y,MUTE.w,MUTE.h,12);g.fill();
-  g.font='22px system-ui';g.textAlign='center';g.fillStyle='#2b1a3a';g.fillText(muted?'🔇':'🔊',MUTE.x+MUTE.w/2,MUTE.y+29);
+  g.font='22px Fredoka,system-ui';g.textAlign='center';g.fillStyle='#2b1a3a';g.fillText(muted?'🔇':'🔊',MUTE.x+MUTE.w/2,MUTE.y+29);
   if(state==='play')drawTouch();
   if(state!=='play'){
     g.fillStyle='rgba(255,240,250,.72)';g.fillRect(0,0,W,H);
     if(state==='menu'){
-      txt('MOCHI SALTARÍN',W/2,H/2-70,'center',64,'#ff5c8a');
+      txt('MOCHI SALTARÍN',W/2,H/2-70,'center',64,'#d6336c');
       txt('Recoge monedas, pisa a los Puni y llega a la estrella',W/2,H/2,'center',24,'#2b1a3a');
-      txt('Toca o pulsa ESPACIO para jugar',W/2,H/2+60,'center',26,'#1aa39a');
+      txt('Toca o pulsa ESPACIO para jugar',W/2,H/2+60,'center',26,'#0b7a72');
       txt('Flechas o A/D mover · Espacio o W saltar · M silencio',W/2,H/2+100,'center',18,'#2b1a3a');
     }else if(state==='clear'){
-      txt('¡Nivel completado!',W/2,H/2,'center',56,'#ff5c8a');
+      txt('¡Nivel completado!',W/2,H/2,'center',56,'#d6336c');
     }else if(state==='over'){
-      txt('¡Ups, sin vidas!',W/2,H/2-40,'center',60,'#ff5c8a');
+      txt('¡Ups, sin vidas!',W/2,H/2-40,'center',60,'#d6336c');
       txt(`Puntos: ${score}   ·   Récord: ${best}`,W/2,H/2+10,'center',30,'#2b1a3a');
-      txt('Toca o pulsa ESPACIO para reintentar',W/2,H/2+70,'center',26,'#1aa39a');
+      txt('Toca o pulsa ESPACIO para reintentar',W/2,H/2+70,'center',26,'#0b7a72');
     }else if(state==='win'){
-      txt('¡Eres una estrella!',W/2,H/2-40,'center',60,'#ff5c8a');
+      txt('¡Eres una estrella!',W/2,H/2-40,'center',60,'#d6336c');
       txt(`Puntos: ${score}   ·   Récord: ${best}`,W/2,H/2+10,'center',30,'#2b1a3a');
-      txt('Toca o pulsa ESPACIO para jugar de nuevo',W/2,H/2+70,'center',26,'#1aa39a');
+      txt('Toca o pulsa ESPACIO para jugar de nuevo',W/2,H/2+70,'center',26,'#0b7a72');
     }
   }
 }
