@@ -213,6 +213,7 @@
       '.kpad{display:none;justify-content:space-between;width:min(96vw,640px);margin-top:10px}' +
       '@media (pointer:coarse){.kpad{display:flex}}' +
       '.kpad button{width:74px;height:74px;font-size:28px;border-radius:50%;border:0;background:#1a0b3b;color:#00f0ff;box-shadow:0 0 0 2px #00f0ff;touch-action:none}';
+    s.textContent += '#stage:before,#stage:after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none}' +'#stage:after{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;z-index:2}' +'#stage:before{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5) 100%);z-index:1}' +'.kov{animation:kfade .25s ease-out}.kbox{animation:kpop .45s cubic-bezier(.2,1.6,.4,1)}' +'@keyframes kfade{from{opacity:0}}@keyframes kpop{from{transform:scale(.55);opacity:0}}' +'.kgo:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a800}';
     document.head.appendChild(s);
   }
 
