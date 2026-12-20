@@ -201,7 +201,7 @@
   }
 
   newCard(true); K.stopMusic();
-  K.overlay('Bingo Neon', 'Marca los números que salgan del bombo. Cada línea da premio; el cartón lleno da el gran premio. Gratis, sin dinero real.', '¡Jugar!', function () { paused = false; K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); });
+  K.overlay('Bingo Neon', 'Marca los números que salgan del bombo. Cada línea da premio; el cartón lleno da el gran premio. Gratis, sin dinero real.', '¡Jugar!', function () { paused = false; ballT = interval(); K.music({ seed: 300 + round, bpm: 96 + round * 4, root: 60, scale: 'maj', prog: [0, 5, 3, 4], wave: 'square' }); });
   K.loop(function (dt) {
     if (K.took('pause')) togglePause();
     if (K.took('space') && !paused && !over) { ballT = interval(); }
