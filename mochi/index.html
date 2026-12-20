@@ -178,7 +178,8 @@
     var sun = g.createRadialGradient(W - 120, 90, 10, W - 120, 90, 120); sun.addColorStop(0, 'rgba(255,240,180,.95)'); sun.addColorStop(0.35, 'rgba(255,170,220,.5)'); sun.addColorStop(1, 'rgba(255,170,220,0)');
     g.fillStyle = sun; g.fillRect(0, 0, W, H);
     var i, sx = function (x) { return Math.round(x - cam); };
-    [[0.35, '#8fe3ff', '#c9f4ff', 170], [0.6, '#7fd8a0', '#bdf5c8', 120]].forEach(function (L, li) {
+    if (BG_IMG.complete && BG_IMG.naturalWidth) g.drawImage(BG_IMG, 0, 0, W, H);
+    (BG_IMG.complete && BG_IMG.naturalWidth ? [] : [[0.35, '#8fe3ff', '#c9f4ff', 170], [0.6, '#7fd8a0', '#bdf5c8', 120]]).forEach(function (L, li) {
       for (i = 0; i < 6; i++) {
         var hx = ((i * 260 - cam * L[0]) % (W + 400) + W + 400) % (W + 400) - 200, hr = 60 + (i % 2) * 30 + li * 15;
         var hg = g.createLinearGradient(0, H - 60 - hr, 0, H); hg.addColorStop(0, L[2]); hg.addColorStop(1, L[1]);
@@ -218,6 +219,7 @@
     g.fillStyle = '#ff6f9f'; g.beginPath(); g.moveTo(fx + 3, GY - 80); g.lineTo(fx + 30, GY - 70); g.lineTo(fx + 3, GY - 60); g.fill();
   }
 
+  var BG_IMG = new Image(); BG_IMG.src = 'fondo-montanas.jpg';
   var MOCHI_IMG = new Image(); MOCHI_IMG.src = 'sprites-mochi-cream.png';
   var TILE_IMG = new Image(); TILE_IMG.src = 'sprites-tile.png';
   var COIN_IMG = new Image(); COIN_IMG.src = 'sprites-coin.png';
