@@ -71,14 +71,14 @@
   }
 
   function gameOver(msg, btn) {
-    state = 'over'; K.sfx('gameover'); K.stopMusic(); K.hi('mochi', score);
+    state = 'over'; K.sfx('gameover'); say('oh-no'); K.stopMusic(); K.hi('mochi', score);
     K.overlay(msg, 'Puntos: ' + score + '. Récord: ' + K.hi('mochi', score), btn, function () { startWorld(true); });
   }
 
   // Daño por enemigo o pincho; caída: vuelve a la última zona segura.
   function hurt(fall) {
     if (p.inv > 0 || p.shield > 0) return;
-    lives--; shake = 0.4; K.sfx('hurt');
+    lives--; shake = 0.4; K.sfx('hurt'); say('uy');
     parts.burst(p.x + 8, p.y + 9, '#ff6f9f', 14, 3);
     if (lives <= 0) return gameOver('¡Oh no!', 'Otra vez');
     p.inv = 1.4; p.vy = fall ? 0 : -260;
@@ -155,10 +155,10 @@
       K.stopMusic(); K.sfx('win');
       if (worldIdx < WORLDS.length - 1) {
         state = 'pause'; worldIdx++;
-        K.overlay('¡Mundo completado!', 'Siguiente mundo: ' + WORLDS[worldIdx].name + '. Puntos: ' + score, 'Seguir', function () { state = 'play'; startWorld(false); });
+        say('genial'); K.overlay('¡Mundo completado!', 'Siguiente mundo: ' + WORLDS[worldIdx].name + '. Puntos: ' + score, 'Seguir', function () { state = 'play'; startWorld(false); });
       } else {
         state = 'over'; K.hi('mochi', score);
-        K.overlay('¡Ganaste!', 'Completaste los 3 mundos. Puntos: ' + score + '. Récord: ' + K.hi('mochi', score), 'Jugar de nuevo', function () { startWorld(true); });
+        say('lo-conseguiste'); K.overlay('¡Ganaste!', 'Completaste los 3 mundos. Puntos: ' + score + '. Récord: ' + K.hi('mochi', score), 'Jugar de nuevo', function () { startWorld(true); });
       }
     }
     cam += ((Math.max(0, Math.min(level.len - W, p.x - W / 2)) - cam) * Math.min(1, dt * 6));
@@ -216,6 +216,7 @@
     g.fillStyle = '#ff6f9f'; g.beginPath(); g.moveTo(fx + 3, GY - 80); g.lineTo(fx + 30, GY - 70); g.lineTo(fx + 3, GY - 60); g.fill();
   }
 
+  function say(k) { try { var a = new Audio('audio/voz-' + k + '.mp3'); a.volume = 0.9; a.play().catch(function () {}); } catch (e) {} }
   function drawMochi(c) {
     c.save(); c.fillStyle = 'rgba(40,10,60,.25)'; c.beginPath(); c.ellipse(0, 1, 13, 4, 0, 0, 7); c.fill(); c.restore();
     var gr = c.createRadialGradient(-5, -22, 2, 0, -12, 17); gr.addColorStop(0, '#ffd1ef'); gr.addColorStop(0.6, '#ff6fc1'); gr.addColorStop(1, '#d93a9e');
@@ -251,7 +252,7 @@
   }
 
   startWorld(true); state = 'menu';
-  K.overlay('Mochi Saltarín', 'Salta sobre los enemigos, recoge monedas y estrellas. 3 mundos y música distinta en cada uno.', '¡Jugar!', function () { state = 'play'; K.music(world.mus); });
+  K.overlay('Mochi Saltarín', 'Salta sobre los enemigos, recoge monedas y estrellas. 3 mundos y música distinta en cada uno.', '¡Jugar!', function () { state = 'play'; say('vamos'); K.music(world.mus); });
   K.loop(function (dt) {
     if (K.took('pause')) { if (state === 'play') togglePause(); else if (state === 'pause' && pauseEl) { pauseEl.remove(); pauseEl = null; state = 'play'; } }
     update(dt); draw();
