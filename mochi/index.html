@@ -253,10 +253,10 @@
     var moving = p.ground && Math.abs(p.vx) > 20;
     p.wob = (p.wob || 0) * 0.9;
     var step = Math.sin(timer * 15);
-    var bob = moving ? Math.round(-Math.abs(step) * 4) : (p.ground ? Math.round(Math.sin(timer * 4) * 1.2) : 0);
+    var bob = moving ? Math.round(-Math.abs(step) * 6) : (p.ground ? Math.round(Math.sin(timer * 4) * 1.5) : 0);
     var px = Math.round(p.x - cam), py = Math.round(p.y) + bob;
-    var wk = moving ? step * 0.07 : (p.ground ? Math.sin(timer * 4) * 0.02 : 0);
-    var tilt = (moving ? step * 0.1 : 0) + Math.sin(timer * 30) * p.wob * 0.5;
+    var wk = moving ? step * 0.12 : (p.ground ? Math.sin(timer * 4) * 0.025 : 0);
+    var tilt = (moving ? step * 0.16 : 0) + Math.sin(timer * 30) * p.wob * 0.5;
     if (p.shield > 0) { g.globalAlpha = 0.35 + Math.sin(timer * 20) * 0.15; g.fillStyle = '#fff6a0'; g.beginPath(); g.arc(px + 8, py + 9, 16, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(p.inv * 14) % 2)) {
       g.save(); g.translate(px + 8, py + 18); g.rotate(tilt); g.scale(1 + (1 - p.sq) * 0.5 - wk, p.sq + wk); // squash & stretch + ciclo de paso
