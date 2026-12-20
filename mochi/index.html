@@ -78,7 +78,7 @@
   // Daño por enemigo o pincho; caída: vuelve a la última zona segura.
   function hurt(fall) {
     if (p.inv > 0 || p.shield > 0) return;
-    lives--; shake = 0.4; K.sfx('hurt'); say('uy');
+    lives--; shake = 0.4; K.sfx('hurt'); say('uy'); p.wob = 1;
     parts.burst(p.x + 8, p.y + 9, '#ff6f9f', 14, 3);
     if (lives <= 0) return gameOver('¡Oh no!', 'Otra vez');
     p.inv = 1.4; p.vy = fall ? 0 : -260;
@@ -144,7 +144,7 @@
       e.x += e.dir * 40 * dt; if (e.x < e.minX || e.x > e.maxX) e.dir *= -1;
       if (Math.abs(e.x + 8 - (p.x + 8)) < 14 && p.y + p.h > e.y - 10 && p.y < e.y + 6) {
         if (p.vy > 0 && p.y + p.h < e.y + 2) {
-          e.dead = true; p.vy = -300; p.jumps = 1; score += 100;
+          e.dead = true; p.vy = -300; p.jumps = 1; score += 100; p.sq = 0.6; say('genial-corto');
           K.sfx('stomp'); K.sfx('combo', 4 + Math.min(8, Math.floor(score / 100)));
           parts.burst(e.x + 8, e.y - 6, '#5fd08a', 14, 3); parts.text(e.x + 8, e.y - 16, '+100', '#2fb8a3');
         } else hurt(false);
@@ -223,7 +223,19 @@
   var MOCHI_IMG = new Image(); MOCHI_IMG.src = 'sprites-mochi-cream.png';
   var TILE_IMG = new Image(); TILE_IMG.src = 'sprites-tile.png';
   var COIN_IMG = new Image(); COIN_IMG.src = 'sprites-coin.png';
-  function say(k) { try { var a = new Audio('audio/voz-' + k + '.mp3'); a.volume = 0.9; a.play().catch(function () {}); } catch (e) {} }
+  // Voz de Mochi: chirridos sintetizados con WebAudio (gratis, sin licencias ni archivos)
+  var SAY_NOTES = { 'vamos': [523, 659, 784], 'genial': [659, 784, 988, 1318], 'genial-corto': [880, 1174], 'uy': [494, 370, 294], 'oh-no': [440, 370, 311, 247], 'lo-conseguiste': [523, 659, 784, 1046, 1318] };
+  function say(k) {
+    try {
+      var ac = window._mochiAC || (window._mochiAC = new (window.AudioContext || window.webkitAudioContext)());
+      (SAY_NOTES[k] || [660]).forEach(function (f, i) {
+        var t = ac.currentTime + i * 0.085, o = ac.createOscillator(), gn = ac.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.92, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.04);
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.22, t + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+      });
+    } catch (e) {}
+  }
   function drawMochi(c) {
     c.save(); c.fillStyle = 'rgba(40,10,60,.25)'; c.beginPath(); c.ellipse(0, 1, 13, 4, 0, 0, 7); c.fill(); c.restore();
     var gr = c.createRadialGradient(-5, -22, 2, 0, -12, 17); gr.addColorStop(0, '#ffd1ef'); gr.addColorStop(0.6, '#ff6fc1'); gr.addColorStop(1, '#d93a9e');
@@ -238,12 +250,16 @@
     g.save();
     if (shake > 0) g.translate((Math.random() - 0.5) * shake * 10, (Math.random() - 0.5) * shake * 10);
     drawWorld();
-    var bob = (p.ground && Math.abs(p.vx) < 20) ? Math.round(Math.sin(timer * 5) * 1.5) : 0;
+    var moving = p.ground && Math.abs(p.vx) > 20;
+    p.wob = (p.wob || 0) * 0.9;
+    var step = Math.sin(timer * 15);
+    var bob = moving ? Math.round(-Math.abs(step) * 4) : (p.ground ? Math.round(Math.sin(timer * 4) * 1.2) : 0);
     var px = Math.round(p.x - cam), py = Math.round(p.y) + bob;
-    var wk = (p.ground && Math.abs(p.vx) > 20) ? Math.sin(timer * 18) * 0.06 : 0;
+    var wk = moving ? step * 0.07 : (p.ground ? Math.sin(timer * 4) * 0.02 : 0);
+    var tilt = (moving ? step * 0.1 : 0) + Math.sin(timer * 30) * p.wob * 0.5;
     if (p.shield > 0) { g.globalAlpha = 0.35 + Math.sin(timer * 20) * 0.15; g.fillStyle = '#fff6a0'; g.beginPath(); g.arc(px + 8, py + 9, 16, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(p.inv * 14) % 2)) {
-      g.save(); g.translate(px + 8, py + 18); g.scale(1 + (1 - p.sq) * 0.5 - wk, p.sq + wk); // squash & stretch + ciclo de paso
+      g.save(); g.translate(px + 8, py + 18); g.rotate(tilt); g.scale(1 + (1 - p.sq) * 0.5 - wk, p.sq + wk); // squash & stretch + ciclo de paso
       if (p.face < 0) g.scale(-1, 1); if (MOCHI_IMG.complete && MOCHI_IMG.naturalWidth) g.drawImage(MOCHI_IMG, -26, -50, 52, 50); else drawMochi(g); g.restore();
     }
     parts.draw(g);
