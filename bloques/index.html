@@ -133,62 +133,66 @@
     }
   }
 
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  // Bloque estilo Wonder: cuerpo redondeado, contorno oscuro y brillo arriba
   function cell(x, y, c, alpha) {
     g.globalAlpha = alpha === undefined ? 1 : alpha;
-    g.fillStyle = c; g.fillRect(x + 1, y + 1, CS - 2, CS - 2);
-    g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x + 1, y + 1, CS - 2, 4); g.fillRect(x + 1, y + 1, 4, CS - 2);
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 1, y + CS - 5, CS - 2, 4); g.fillRect(x + CS - 5, y + 1, 4, CS - 2);
+    var px = x + 2, py = y + 2, s = CS - 4;
+    rr(px, py, s, s, 7); g.fillStyle = '#2a0f3a'; g.fill();
+    rr(px + 2, py + 2, s - 4, s - 6, 5); g.fillStyle = c; g.fill();
+    rr(px + 5, py + 4, s - 12, 5, 3); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
     g.globalAlpha = 1;
   }
 
-  function neonText(s, x, y, size, color, align) {
-    g.font = 'bold ' + size + 'px Fredoka, system-ui, sans-serif'; g.textAlign = align || 'left';
-    g.shadowColor = color; g.shadowBlur = 10; g.fillStyle = color; g.fillText(s, x, y);
-    g.shadowBlur = 0; g.textAlign = 'left';
+  // Texto de marca: Lilita con contorno oscuro (sin brillo neón)
+  function wonderText(s, x, y, size, color, align) {
+    g.font = size + 'px Lilita, Fredoka, system-ui, sans-serif'; g.textAlign = align || 'left';
+    g.lineJoin = 'round'; g.lineWidth = Math.max(3, size / 5); g.strokeStyle = '#2a0f3a'; g.strokeText(s, x, y);
+    g.fillStyle = color; g.fillText(s, x, y);
+    g.textAlign = 'left';
   }
 
   function drawMini(m, c, x, y, s) {
-    for (var r = 0; r < m.length; r++) for (var q = 0; q < m[r].length; q++) if (m[r][q]) { g.fillStyle = c; g.fillRect(x + q * s, y + r * s, s - 2, s - 2); }
+    for (var r = 0; r < m.length; r++) for (var q = 0; q < m[r].length; q++) if (m[r][q]) { g.fillStyle = '#2a0f3a'; rr(x + q * s, y + r * s, s - 2, s - 2, 4); g.fill(); g.fillStyle = c; rr(x + q * s + 2, y + r * s + 2, s - 6, s - 6, 3); g.fill(); }
   }
 
   function draw() {
-    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a0f4f'); bg.addColorStop(1, '#070214');
-    K.bg(g, W, H, performance.now() / 1000);
-    // rejilla de fondo estilo 80s
-    g.strokeStyle = 'rgba(255,43,214,.15)'; g.lineWidth = 1;
-    for (var k = 0; k < W; k += 24) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, H); g.stroke(); }
-    for (var j = 0; j < H; j += 24) { g.beginPath(); g.moveTo(0, j); g.lineTo(W, j); g.stroke(); }
-    // tablero
-    g.fillStyle = 'rgba(8,4,20,.9)'; g.fillRect(X0, Y0, COLS * CS, ROWS * CS);
-    g.strokeStyle = 'rgba(0,240,255,.25)';
-    for (var x = 0; x <= COLS; x++) { g.beginPath(); g.moveTo(X0 + x * CS, Y0); g.lineTo(X0 + x * CS, Y0 + ROWS * CS); g.stroke(); }
-    for (var y = 0; y <= ROWS; y++) { g.beginPath(); g.moveTo(X0, Y0 + y * CS); g.lineTo(X0 + COLS * CS, Y0 + y * CS); g.stroke(); }
-    g.shadowColor = '#ff2bd6'; g.shadowBlur = 14; g.strokeStyle = '#ff2bd6'; g.lineWidth = 3;
-    g.strokeRect(X0 - 2, Y0 - 2, COLS * CS + 4, ROWS * CS + 4); g.shadowBlur = 0; g.lineWidth = 1;
-    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
-      if (!board[r][c]) continue;
-      var blink = flash && flash.rows.indexOf(r) >= 0 && Math.floor(flash.t * 20) % 2;
-      cell(X0 + c * CS, Y0 + r * CS, blink ? '#ffffff' : board[r][c]);
+    // Cielo de dibujo animado tipo Wonder
+    var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#5ec8ff'); bg.addColorStop(0.6, '#c9f0ff'); bg.addColorStop(1, '#ffeaf7');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    var t = performance.now() / 1000;
+    [[60, 70], [250, 120], [420, 60]].forEach(function (c, i) { var cx = (c[0] + t * 8 * (i + 1)) % (W + 120) - 60, cy = c[1]; g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.arc(cx + 22, cy - 8, 26, 0, 7); g.arc(cx + 50, cy, 20, 0, 7); g.fill(); });
+    // tablero: panel crema con borde oscuro
+    rr(X0 - 8, Y0 - 8, COLS * CS + 16, ROWS * CS + 16, 14); g.fillStyle = '#2a0f3a'; g.fill();
+    rr(X0 - 4, Y0 - 4, COLS * CS + 8, ROWS * CS + 8, 11); g.fillStyle = '#fff8e6'; g.fill();
+    g.fillStyle = '#fff1d6';
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) { if ((r + c) % 2) g.fillRect(X0 + c * CS, Y0 + r * CS, CS, CS); }
+    for (var r2 = 0; r2 < ROWS; r2++) for (var c2 = 0; c2 < COLS; c2++) {
+      if (!board[r2][c2]) continue;
+      var blink = flash && flash.rows.indexOf(r2) >= 0 && Math.floor(flash.t * 20) % 2;
+      cell(X0 + c2 * CS, Y0 + r2 * CS, blink ? '#ffffff' : board[r2][c2]);
     }
     if (cur && !flash) {
       var gy = ghostY();
       for (var a = 0; a < cur.m.length; a++) for (var b = 0; b < cur.m[a].length; b++) if (cur.m[a][b]) {
-        cell(X0 + (cur.x + b) * CS, Y0 + (gy + a) * CS, SH[cur.i].c, 0.2);
+        cell(X0 + (cur.x + b) * CS, Y0 + (gy + a) * CS, SH[cur.i].c, 0.25);
         if (cur.y + a >= 0) cell(X0 + (cur.x + b) * CS, Y0 + (cur.y + a) * CS, SH[cur.i].c);
       }
     }
     parts.draw(g);
-    // panel
+    // panel lateral
     var px = 290;
-    neonText('SIGUIENTE', px, 40, 16, '#00f0ff');
-    g.fillStyle = 'rgba(8,4,20,.9)'; g.fillRect(px, 52, 96, 80);
-    drawMini(SH[next].m, SH[next].c, px + 24, 66, 18);
-    neonText('PUNTOS', px, 170, 16, '#ffe600'); neonText(String(score), px, 196, 24, '#ffffff');
-    neonText('LÍNEAS', px, 232, 16, '#39ff14'); neonText(String(lines), px, 258, 24, '#ffffff');
-    neonText('NIVEL', px, 294, 16, '#ff2bd6'); neonText(String(level), px, 320, 24, '#ffffff');
-    neonText('RÉCORD', px, 356, 16, '#ff9f1c'); neonText(String(Math.max(best, score)), px, 382, 20, '#ffffff');
-    g.font = '12px Fredoka, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)';
-    g.fillText('← → mover', px, 440); g.fillText('↑ girar', px, 456); g.fillText('↓ bajar', px, 472); g.fillText('Espacio caer', px, 488);
+    wonderText('SIGUIENTE', px, 44, 18, '#ffffff');
+    rr(px, 56, 110, 90, 14); g.fillStyle = '#2a0f3a'; g.fill(); rr(px + 3, 59, 104, 84, 11); g.fillStyle = '#fff8e6'; g.fill();
+    drawMini(SH[next].m, SH[next].c, px + 26, 72, 18);
+    wonderText('PUNTOS', px, 178, 18, '#ffe600'); wonderText(String(score), px, 206, 28, '#ffffff');
+    wonderText('LÍNEAS', px, 242, 18, '#7dffb0'); wonderText(String(lines), px, 270, 28, '#ffffff');
+    wonderText('NIVEL', px, 306, 18, '#ffb3ec'); wonderText(String(level), px, 334, 28, '#ffffff');
+    wonderText('RÉCORD', px, 370, 18, '#ffd08a'); wonderText(String(Math.max(best, score)), px, 398, 22, '#ffffff');
+    g.font = '13px Baloo, Fredoka, system-ui, sans-serif'; g.fillStyle = '#2a0f3a';
+    g.fillText('← → mover', px, 446); g.fillText('↑ girar', px, 464); g.fillText('↓ bajar', px, 482); g.fillText('Espacio caer', px, 500);
   }
 
   start();
