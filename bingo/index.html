@@ -20,7 +20,7 @@
   var LINE_PRIZE = 100, FULL_PRIZE = 500, MISS = 5;
   var g = K.init({ restart: function () { newCard(true); }, pause: function () { togglePause(); } });
 
-  var card, called, pool, ball, ballT, lastBalls, score, round, paused, auto, fx, flash, shake, spin, winLines, lineIds, over, best;
+  var dispScore = 0, card, called, pool, ball, ballT, lastBalls, score, round, paused, auto, fx, flash, shake, spin, winLines, lineIds, over, best;
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
@@ -48,7 +48,7 @@
     ballT = 0; K.sfx('tick'); shake = 0.25;
     var li = Math.floor((n - 1) / 15), col = COL[li];
     fx.burst(70, 112, col, 24, 4);
-    if (auto) for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) { var k = card[c][r]; if (k.n === n && !k.free) k.m = true; }
+    if (auto) for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) { var k = card[c][r]; if (k.n === n && !k.free) { k.m = true; k.pop = 1; } }
     checkLines();
   }
 
@@ -82,7 +82,7 @@
     if (k.free || k.m) return;
     var cx = X0 + c * CS + CS / 2, cy = Y0 + r * CS + CS / 2;
     if (ball !== null && k.n === ball) {
-      k.m = true; score += 10; K.sfx('ok'); fx.burst(cx, cy, '#39ff14', 16, 3); fx.text(cx, cy - 6, '+10', '#39ff14');
+      k.m = true; k.pop = 1; score += 10; K.sfx('ok'); fx.burst(cx, cy, '#39ff14', 16, 3); fx.text(cx, cy - 6, '+10', '#39ff14');
       checkLines();
     } else {
       score = Math.max(0, score - MISS); K.sfx('bad'); shake = 0.3; fx.text(cx, cy - 6, '-' + MISS, '#ff3860');
@@ -106,6 +106,8 @@
   function update(dt) {
     if (paused || !card) return;
     fx.update(dt); flash = Math.max(0, flash - dt * 1.5); shake = Math.max(0, shake - dt * 3);
+    dispScore += (score - dispScore) * Math.min(1, dt * 8);
+    for (var pc = 0; pc < 5; pc++) for (var pr = 0; pr < 5; pr++) if (card[pc][pr].pop) card[pc][pr].pop = Math.max(0, card[pc][pr].pop - dt * 3.5);
     if (over) return;
     ballT += dt;
     var prog = Math.min(1, ballT / interval());
@@ -138,7 +140,7 @@
     g.strokeStyle = 'rgba(255,43,214,.12)'; for (var y = 0; y < H; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     neon('BINGO NEON', W / 2, 42, 32, '#ff2bd6', 'center');
     g.font = '14px Fredoka, system-ui, sans-serif'; g.fillStyle = '#fff';
-    g.fillText('Puntos ' + score + '  ·  Ronda ' + round + '  ·  Líneas ' + winLines.length, 16, 66);
+    g.fillText('Puntos ' + Math.round(dispScore) + '  ·  Ronda ' + round + '  ·  Líneas ' + winLines.length, 16, 66);
     // Bombo + bola actual
     drawCage(70, 122, 40, Math.min(1, ballT / interval()));
     var bounce = ball !== null ? Math.max(0, 1 - ballT * 4) : 0;
@@ -166,12 +168,15 @@
       g.shadowColor = COL[c]; g.shadowBlur = 10; g.fillText(LET[c], X0 + c * CS + CS / 2, Y0 - 12); g.shadowBlur = 0;
       for (var r = 0; r < 5; r++) {
         var cell = card[c][r], x = X0 + c * CS + 3, yy = Y0 + r * CS + 3, s = CS - 6;
+        var pk = 1 + 0.25 * Math.sin(cell.pop * Math.PI), pcx = x + s / 2, pcy = yy + s / 2;
+        g.save(); g.translate(pcx, pcy); g.scale(pk, pk); g.translate(-pcx, -pcy);
         var justCalled = !cell.free && ball === cell.n;
         g.fillStyle = cell.m ? 'rgba(57,255,20,.28)' : 'rgba(20,10,50,.95)'; g.fillRect(x, yy, s, s);
         g.strokeStyle = cell.m ? '#39ff14' : (justCalled ? '#ffe600' : 'rgba(255,255,255,.25)'); g.lineWidth = cell.m ? 3 : (justCalled ? 3 : 1); g.strokeRect(x, yy, s, s);
         if (cell.free) { g.fillStyle = '#ffe600'; g.font = 'bold 22px Fredoka, system-ui, sans-serif'; g.fillText('★', x + s / 2, yy + s / 2 + 8); }
         else if (cell.m) { g.fillStyle = '#39ff14'; g.beginPath(); g.arc(x + s / 2, yy + s / 2, 10, 0, 7); g.fill(); g.fillStyle = '#1a0b3b'; g.font = 'bold 14px Fredoka, system-ui, sans-serif'; g.fillText('✓', x + s / 2, yy + s / 2 + 5); }
         else { g.fillStyle = '#ffffff'; g.font = 'bold 22px Fredoka, system-ui, sans-serif'; g.fillText(String(cell.n), x + s / 2, yy + s / 2 + 8); }
+        g.restore();
       }
     }
     g.textAlign = 'left';
