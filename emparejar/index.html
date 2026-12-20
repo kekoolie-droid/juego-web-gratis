@@ -118,7 +118,7 @@
 
   function bg() {
     var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
-    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    K.bg(g, W, H, performance.now() / 1000);
     g.strokeStyle = 'rgba(0,240,255,.12)';
     for (var x = 0; x < W; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (var y = 0; y < H; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }

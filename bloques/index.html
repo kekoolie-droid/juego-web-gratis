@@ -153,7 +153,7 @@
 
   function draw() {
     var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a0f4f'); bg.addColorStop(1, '#070214');
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    K.bg(g, W, H, performance.now() / 1000);
     // rejilla de fondo estilo 80s
     g.strokeStyle = 'rgba(255,43,214,.15)'; g.lineWidth = 1;
     for (var k = 0; k < W; k += 24) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, H); g.stroke(); }

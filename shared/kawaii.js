@@ -165,6 +165,26 @@
     }
   };
 
+
+  /* Fondo con paralaje: degradado, sol retro, rejilla en perspectiva y estrellas que se mueven. t en segundos. */
+  K.bg = function (g, W, H, t) {
+    var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
+    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    var sy = H * 0.6, sg = g.createLinearGradient(0, sy - 100, 0, sy + 100);
+    sg.addColorStop(0, 'rgba(255,230,0,.30)'); sg.addColorStop(1, 'rgba(255,43,214,.08)');
+    g.fillStyle = sg; g.beginPath(); g.arc(W / 2, sy, 100, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(0,240,255,.18)'; g.lineWidth = 1;
+    var base = H * 0.6, i, y;
+    for (i = 0; i < 9; i++) { y = base + ((i + (t * 0.6) % 1) * (i + 1) * 4); if (y < H) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
+    for (i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(W / 2 + i * 8, base); g.lineTo(W / 2 + i * 60, H); g.stroke(); }
+    g.fillStyle = '#fff';
+    for (i = 0; i < 40; i++) {
+      var sx = ((i * 97.3) % W + t * (10 + (i % 3) * 8)) % W, sy2 = (i * 53.7) % (H * 0.55);
+      g.globalAlpha = 0.3 + (i % 3) * 0.2; g.fillRect(sx, sy2, 2, 2);
+    }
+    g.globalAlpha = 1;
+  };
+
   /* ---------- Sprites pixel: rows de caracteres + paleta; '.' = transparente ---------- */
   K.spr = function (g, rows, pal, x, y, s, flip) {
     s = s || 1;

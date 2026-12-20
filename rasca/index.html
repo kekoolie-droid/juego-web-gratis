@@ -128,7 +128,7 @@
 
   function draw() {
     var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
-    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    K.bg(g, W, H, performance.now() / 1000);
     g.shadowColor = '#00f0ff'; g.shadowBlur = 14; g.fillStyle = '#00f0ff'; g.font = 'bold 30px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText('RASCA NEON', W / 2, 46); g.shadowBlur = 0;
     g.font = '15px Fredoka, system-ui, sans-serif'; g.fillStyle = '#ffe600'; g.fillText('Monedas virtuales: ' + coins, W / 2, 76);

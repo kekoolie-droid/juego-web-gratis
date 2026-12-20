@@ -164,7 +164,7 @@
 
   function draw() {
     var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
-    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    K.bg(g, W, H, performance.now() / 1000);
     g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.fillStyle = '#ffe600'; g.shadowColor = '#ffe600'; g.shadowBlur = 10;
     g.fillText('DAMAS NEON', 12, 28); g.shadowBlur = 0;
     g.font = '15px Fredoka, system-ui, sans-serif'; g.fillStyle = '#fff';
