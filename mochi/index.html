@@ -193,6 +193,7 @@
     ALL.forEach(function (s) {
       var dg = g.createLinearGradient(0, s.y, 0, H); dg.addColorStop(0, world.dirt); dg.addColorStop(1, '#8a3d7a');
       g.save(); g.fillStyle = dg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx(s.x), s.y + 6, s.w, H - s.y, 10); g.fill(); g.stroke(); g.restore();
+      if (TILE_IMG.complete && TILE_IMG.naturalWidth) { g.save(); g.globalAlpha = 0.55; for (var tx = 0; tx < s.w; tx += 48) g.drawImage(TILE_IMG, sx(s.x) + tx, s.y + 12, 48, 32); g.restore(); }
       var gg = g.createLinearGradient(0, s.y, 0, s.y + 14); gg.addColorStop(0, '#c9ffd8'); gg.addColorStop(1, world.grass);
       g.save(); g.fillStyle = gg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 3; g.beginPath(); g.roundRect(sx(s.x) - 2, s.y - 2, s.w + 4, 14, 8); g.fill(); g.stroke(); g.restore();
       g.fillStyle = 'rgba(0,0,0,.08)';
@@ -206,6 +207,7 @@
       if (c.got) return;
       var w = 4 + Math.abs(Math.sin(timer * 4 + c.x)) * 4;
       var cg = g.createRadialGradient(sx(c.x) - 2, c.y - 2, 1, sx(c.x), c.y, 9); cg.addColorStop(0, '#fffbd0'); cg.addColorStop(0.5, '#ffd65c'); cg.addColorStop(1, '#ff9f1c');
+      if (COIN_IMG.complete && COIN_IMG.naturalWidth) { g.drawImage(COIN_IMG, sx(c.x) - 8, c.y - 8, 16, 16); return; }
       g.save(); g.fillStyle = cg; g.strokeStyle = '#2a0f3a'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx(c.x), c.y, w * 0.9, 8, 0, 0, 7); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(sx(c.x) - w * 0.3, c.y - 3, 1.5, 2.5, 0, 0, 7); g.fill(); g.restore();
     });
@@ -216,6 +218,9 @@
     g.fillStyle = '#ff6f9f'; g.beginPath(); g.moveTo(fx + 3, GY - 80); g.lineTo(fx + 30, GY - 70); g.lineTo(fx + 3, GY - 60); g.fill();
   }
 
+  var MOCHI_IMG = new Image(); MOCHI_IMG.src = 'sprites-mochi-cream.png';
+  var TILE_IMG = new Image(); TILE_IMG.src = 'sprites-tile.png';
+  var COIN_IMG = new Image(); COIN_IMG.src = 'sprites-coin.png';
   function say(k) { try { var a = new Audio('audio/voz-' + k + '.mp3'); a.volume = 0.9; a.play().catch(function () {}); } catch (e) {} }
   function drawMochi(c) {
     c.save(); c.fillStyle = 'rgba(40,10,60,.25)'; c.beginPath(); c.ellipse(0, 1, 13, 4, 0, 0, 7); c.fill(); c.restore();
@@ -237,7 +242,7 @@
     if (p.shield > 0) { g.globalAlpha = 0.35 + Math.sin(timer * 20) * 0.15; g.fillStyle = '#fff6a0'; g.beginPath(); g.arc(px + 8, py + 9, 16, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(p.inv * 14) % 2)) {
       g.save(); g.translate(px + 8, py + 18); g.scale(1 + (1 - p.sq) * 0.5 - wk, p.sq + wk); // squash & stretch + ciclo de paso
-      if (p.face < 0) g.scale(-1, 1); drawMochi(g); g.restore();
+      if (p.face < 0) g.scale(-1, 1); if (MOCHI_IMG.complete && MOCHI_IMG.naturalWidth) g.drawImage(MOCHI_IMG, -26, -50, 52, 50); else drawMochi(g); g.restore();
     }
     parts.draw(g);
     g.restore();
