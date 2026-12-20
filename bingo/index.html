@@ -9,12 +9,12 @@
 <meta name="robots" content="index,follow">
 </head>
 <body>
-<div id="stage"><canvas id="c" width="400" height="548"></canvas></div>
+<div id="stage"><canvas id="c" width="400" height="580"></canvas></div>
 <script src="../shared/kawaii.js?v=3"></script>
 <script>
 (function () {
   'use strict';
-  var W = 400, H = 548, CS = 64, X0 = 24, Y0 = 170;
+  var W = 400, H = 580, CS = 64, X0 = 24, Y0 = 196;
   var LET = ['B', 'I', 'N', 'G', 'O'], RANGE = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
   var COL = ['#ff2bd6', '#00f0ff', '#ffe600', '#39ff14', '#ff9f1c'];
   var LINE_PRIZE = 100, FULL_PRIZE = 500, MISS = 5;
@@ -95,7 +95,7 @@
   cv.addEventListener('pointerdown', function (e) {
     K.unlock();
     var rect = cv.getBoundingClientRect(), mx = (e.clientX - rect.left) * W / rect.width, my = (e.clientY - rect.top) * H / rect.height;
-    if (mx > W - 110 && my > 84 && my < 112) {
+    if (mx > W - 110 && my > 58 && my < 84) {
       auto = !auto; K.sfx('click');
       if (auto) { for (var c = 0; c < 5; c++) for (var r = 0; r < 5; r++) if (called[card[c][r].n] && !card[c][r].free) card[c][r].m = true; checkLines(); }
       return;
@@ -140,9 +140,9 @@
     g.font = '14px Fredoka, system-ui, sans-serif'; g.fillStyle = '#fff';
     g.fillText('Puntos ' + score + '  ·  Ronda ' + round + '  ·  Líneas ' + winLines.length, 16, 66);
     // Bombo + bola actual
-    drawCage(70, 118, 46, Math.min(1, ballT / interval()));
+    drawCage(70, 122, 40, Math.min(1, ballT / interval()));
     var bounce = ball !== null ? Math.max(0, 1 - ballT * 4) : 0;
-    g.save(); g.translate(70, 118 - bounce * 14);
+    g.save(); g.translate(70, 122 - bounce * 12);
     var sc = 1 + bounce * 0.2;
     g.scale(sc, sc);
     var lc = ball === null ? '#ffffff' : COL[Math.floor((ball - 1) / 15)];
@@ -156,10 +156,10 @@
       g.fillStyle = '#1a0b3b'; g.font = 'bold 13px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), 140 + i * 40, 123); g.textAlign = 'left';
     });
     g.globalAlpha = 1;
-    g.fillStyle = 'rgba(0,240,255,.85)'; g.font = '13px Fredoka, system-ui, sans-serif'; g.fillText('Bolas en el bombo: ' + pool.length, 140, 152);
+    g.fillStyle = 'rgba(0,240,255,.85)'; g.font = '13px Fredoka, system-ui, sans-serif'; g.fillText('Bolas en el bombo: ' + pool.length, 140, 150);
     // Botón AUTO
-    g.fillStyle = auto ? '#39ff14' : '#1a0b3b'; g.fillRect(W - 110, 84, 96, 28); g.strokeStyle = '#39ff14'; g.lineWidth = 2; g.strokeRect(W - 110, 84, 96, 28);
-    g.fillStyle = auto ? '#1a0b3b' : '#39ff14'; g.font = 'bold 13px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('AUTO ' + (auto ? 'SÍ' : 'NO'), W - 62, 102); g.textAlign = 'left';
+    g.fillStyle = auto ? '#39ff14' : '#1a0b3b'; g.fillRect(W - 110, 58, 96, 26); g.strokeStyle = '#39ff14'; g.lineWidth = 2; g.strokeRect(W - 110, 58, 96, 26);
+    g.fillStyle = auto ? '#1a0b3b' : '#39ff14'; g.font = 'bold 13px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('AUTO ' + (auto ? 'SÍ' : 'NO'), W - 62, 76); g.textAlign = 'left';
     // Cartón
     for (var c = 0; c < 5; c++) {
       g.fillStyle = COL[c]; g.font = 'bold 26px Fredoka, system-ui, sans-serif'; g.textAlign = 'center';
@@ -190,10 +190,10 @@
     var prizes = [['LÍNEA', '+' + LINE_PRIZE, '#ffe600'], ['CARTÓN LLENO', '+' + FULL_PRIZE, '#39ff14'], ['FALLO', '-' + MISS, '#ff3860']];
     prizes.forEach(function (p, i) {
       var px = 16 + i * 128;
-      g.fillStyle = 'rgba(20,10,50,.95)'; g.fillRect(px, 500, 120, 40);
-      g.strokeStyle = p[2]; g.lineWidth = 2; g.strokeRect(px, 500, 120, 40);
-      g.fillStyle = p[2]; g.font = 'bold 12px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(p[0], px + 60, 516);
-      g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.fillText(p[1], px + 60, 534); g.textAlign = 'left';
+      g.fillStyle = 'rgba(20,10,50,.95)'; g.fillRect(px, 530, 120, 40);
+      g.strokeStyle = p[2]; g.lineWidth = 2; g.strokeRect(px, 530, 120, 40);
+      g.fillStyle = p[2]; g.font = 'bold 12px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(p[0], px + 60, 546);
+      g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.fillText(p[1], px + 60, 564); g.textAlign = 'left';
     });
     if (flash > 0) { g.globalAlpha = flash * 0.25; g.fillStyle = '#ffe600'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     fx.draw(g);
