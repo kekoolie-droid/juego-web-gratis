@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damas Neon · NEON POCKET</title>
+<meta name="description" content="Damas Neon: juega a las damas contra la CPU. Cada victoria sube la dificultad. Gratis, sin registro.">
+<meta name="robots" content="index,follow">
+</head>
+<body>
+<div id="stage"><canvas id="c" width="400" height="440"></canvas></div>
+<script src="../shared/kawaii.js"></script>
+<script>
+(function () {
+  'use strict';
+  var W = 400, H = 456, CS = 48, X0 = 8, Y0 = 40;
+  var g = K.init({ restart: function () { newGame(); }, pause: function () { togglePause(); } });
+
+  var B, sel = -1, legal = [], turn, over, streak = 0, cpuAt = 0, parts, paused = false, msg = '';
+
+  function inb(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  function dirs(p) { var f = -p.o; return p.k ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [[f, -1], [f, 1]]; }
+
+  function capDfs(bb, pos, p, path, taken, out) {
+    var found = false, r = pos >> 3, c = pos & 7;
+    dirs(p).forEach(function (d) {
+      var mr = r + d[0], mc = c + d[1], lr = r + 2 * d[0], lc = c + 2 * d[1];
+      if (!inb(lr, lc)) return;
+      var mi = mr * 8 + mc, li = lr * 8 + lc, mp = bb[mi];
+      if (mp && mp.o !== p.o && taken.indexOf(mi) < 0 && !bb[li]) {
+        found = true; capDfs(bb, li, p, path.concat([li]), taken.concat([mi]), out);
+      }
+    });
+    if (!found && taken.length) out.push({ f: path[0], t: pos, path: path, caps: taken });
+  }
+
+  function moves(b, o) {
+    var caps = [], simple = [], i, p;
+    for (i = 0; i < 64; i++) {
+      p = b[i]; if (!p || p.o !== o) continue;
+      var bb = b.slice(); bb[i] = null; capDfs(bb, i, p, [i], [], caps);
+    }
+    if (caps.length) return caps; // captura obligatoria
+    for (i = 0; i < 64; i++) {
+      p = b[i]; if (!p || p.o !== o) continue;
+      dirs(p).forEach(function (d) {
+        var r = (i >> 3) + d[0], c = (i & 7) + d[1];
+        if (inb(r, c) && !b[r * 8 + c]) simple.push({ f: i, t: r * 8 + c, path: [i, r * 8 + c], caps: [] });
+      });
+    }
+    return simple;
+  }
+
+  function apply(b, m) {
+    var nb = b.slice(), p = nb[m.f]; nb[m.f] = null;
+    m.caps.forEach(function (i) { nb[i] = null; });
+    var row = m.t >> 3;
+    if (!p.k && ((p.o === 1 && row === 0) || (p.o === -1 && row === 7))) p = { o: p.o, k: true };
+    nb[m.t] = p; return nb;
+  }
+
+  function evalB(b) {
+    var s = 0, i;
+    for (i = 0; i < 64; i++) {
+      var p = b[i]; if (!p) continue;
+      var r = i >> 3, c = i & 7, v = (p.k ? 16 : 10) + (p.o === -1 ? r : 7 - r) * 0.3 + ((c > 1 && c < 6 && r > 1 && r < 6) ? 0.5 : 0);
+      s += p.o === -1 ? v : -v;
+    }
+    return s;
+  }
+
+  // Minimax con poda alfa-beta. CPU = -1 (maximiza), jugador = 1 (minimiza)
+  function mm(b, o, d, a, bt) {
+    var ms = moves(b, o);
+    if (!ms.length) return o === -1 ? -1000 : 1000;
+    if (d === 0) return evalB(b);
+    var best, i, v;
+    if (o === -1) {
+      best = -1e9;
+      for (i = 0; i < ms.length; i++) { v = mm(apply(b, ms[i]), 1, d - 1, a, bt); if (v > best) best = v; if (best > a) a = best; if (a >= bt) break; }
+    } else {
+      best = 1e9;
+      for (i = 0; i < ms.length; i++) { v = mm(apply(b, ms[i]), -1, d - 1, a, bt); if (v < best) best = v; if (best < bt) bt = best; if (a >= bt) break; }
+    }
+    return best;
+  }
+
+  function cpuChoose() {
+    var depth = 2 + Math.min(2, streak), ms = moves(B, -1), bestM = ms[0], bestV = -1e9, i;
+    for (i = 0; i < ms.length; i++) {
+      var v = mm(apply(B, ms[i]), 1, depth - 1, -1e9, 1e9) + Math.random() * 0.05;
+      if (v > bestV) { bestV = v; bestM = ms[i]; }
+    }
+    return bestM;
+  }
+
+  function newGame() {
+    B = new Array(64).fill(null);
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      if ((r + c) % 2 === 1) { if (r < 3) B[r * 8 + c] = { o: -1, k: false }; else if (r > 4) B[r * 8 + c] = { o: 1, k: false }; }
+    }
+    sel = -1; legal = []; turn = 1; over = false; parts = new K.Fx(); msg = 'Tu turno';
+    K.music({ seed: 91 + streak, bpm: 96 + streak * 6, root: 57, scale: streak % 2 ? 'min' : 'pent', prog: [0, 3, 5, 4], wave: 'triangle' });
+  }
+
+  function endGame(playerWon) {
+    over = true; K.stopMusic();
+    if (playerWon) { streak++; K.sfx('win'); K.hi('damas', streak); }
+    else { streak = 0; K.sfx('lose'); }
+    K.overlay(playerWon ? '¡Victoria!' : 'La CPU gana', playerWon ? 'Racha: ' + streak + ' · La CPU se pone más lista.' : 'Vuelve a intentarlo: cada victoria sube el nivel.', 'Nueva partida', newGame);
+  }
+
+  function checkEnd() {
+    var pm = moves(B, 1), cm = moves(B, -1);
+    if (!cm.length) { endGame(true); return true; }
+    if (!pm.length) { endGame(false); return true; }
+    return false;
+  }
+
+  function togglePause() { if (!over && !paused) { paused = true; K.stopMusic(); K.overlay('Pausa', 'Piensa tu siguiente jugada.', 'Seguir', function () { paused = false; K.music({ seed: 91 + streak, bpm: 96 + streak * 6, root: 57, scale: streak % 2 ? 'min' : 'maj', prog: [0, 3, 5, 4], wave: 'triangle' }); }); } }
+
+  function onPress(mx, my) {
+    K.unlock();
+    if (over || paused || turn !== 1) return;
+    var c = Math.floor((mx - X0) / CS), r = Math.floor((my - Y0) / CS);
+    if (!inb(r, c)) return;
+    var i = r * 8 + c;
+    var target = legal.filter(function (m) { return m.t === i; });
+    if (sel >= 0 && target.length) {
+      var m = target[0];
+      B = apply(B, m); K.sfx(m.caps.length ? 'drop' : 'move');
+      if (m.caps.length) { m.caps.forEach(function (ci) { parts.burst(X0 + (ci & 7) * CS + CS / 2, Y0 + (ci >> 3) * CS + CS / 2, '#ff3860', 16, 4); }); K.sfx('stomp'); }
+      sel = -1; legal = []; turn = -1; msg = 'CPU pensando…'; cpuAt = 0.6;
+      if (checkEnd()) return;
+      return;
+    }
+    var p = B[i];
+    if (p && p.o === 1) {
+      var ms = moves(B, 1).filter(function (m) { return m.f === i; });
+      if (ms.length) { sel = i; legal = ms; K.sfx('click'); } else { sel = -1; legal = []; }
+    } else { sel = -1; legal = []; }
+  }
+
+  var cv = document.getElementById('c');
+  cv.addEventListener('pointerdown', function (e) {
+    var rect = cv.getBoundingClientRect();
+    onPress((e.clientX - rect.left) * W / rect.width, (e.clientY - rect.top) * H / rect.height);
+  });
+
+  function update(dt) {
+    if (!B || over || paused) return;
+    parts.update(dt);
+    if (turn === -1) {
+      cpuAt -= dt;
+      if (cpuAt <= 0) {
+        var m = cpuChoose(); B = apply(B, m); K.sfx('stomp');
+        m.caps.forEach(function (ci) { parts.burst(X0 + (ci & 7) * CS + CS / 2, Y0 + (ci >> 3) * CS + CS / 2, '#00f0ff', 16, 4); });
+        turn = 1; msg = 'Tu turno';
+        checkEnd();
+      }
+    }
+  }
+
+  function draw() {
+    var k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#2a0f4f'); k.addColorStop(1, '#070214');
+    g.fillStyle = k; g.fillRect(0, 0, W, H);
+    g.font = 'bold 18px Fredoka, system-ui, sans-serif'; g.fillStyle = '#ffe600'; g.shadowColor = '#ffe600'; g.shadowBlur = 10;
+    g.fillText('DAMAS NEON', 12, 28); g.shadowBlur = 0;
+    g.font = '15px Fredoka, system-ui, sans-serif'; g.fillStyle = '#fff';
+    g.fillText('Racha: ' + streak + ' · Nivel CPU ' + (2 + Math.min(2, streak)), 170, 28);
+    g.textAlign = 'right'; g.fillText(msg, W - 12, 28); g.textAlign = 'left';
+    var legalSet = {}; legal.forEach(function (m) { legalSet[m.t] = true; });
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      var x = X0 + c * CS, y = Y0 + r * CS, i = r * 8 + c;
+      g.fillStyle = (r + c) % 2 ? '#2b1452' : '#170a33'; g.fillRect(x, y, CS, CS);
+      if (i === sel) { g.fillStyle = 'rgba(255,230,0,.35)'; g.fillRect(x, y, CS, CS); }
+      if (legalSet[i]) { g.fillStyle = '#39ff14'; g.beginPath(); g.arc(x + CS / 2, y + CS / 2, 7, 0, 7); g.fill(); }
+      var p = B && B[i];
+      if (p) {
+        var col = p.o === 1 ? '#ff2bd6' : '#00f0ff';
+        g.shadowColor = col; g.shadowBlur = 12;
+        g.fillStyle = col; g.beginPath(); g.arc(x + CS / 2, y + CS / 2 + 2, 18, 0, 7); g.fill();
+        g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x + CS / 2 - 4, y + CS / 2 - 3, 6, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(x + CS / 2, y + CS / 2 + 2, 18, 0, 7); g.stroke();
+        if (p.k) { g.fillStyle = '#ffe600'; g.beginPath(); g.moveTo(x + CS / 2 - 8, y + CS / 2 + 4); g.lineTo(x + CS / 2 - 8, y + CS / 2 - 8); g.lineTo(x + CS / 2, y + CS / 2 - 2); g.lineTo(x + CS / 2 + 8, y + CS / 2 - 8); g.lineTo(x + CS / 2 + 8, y + CS / 2 + 4); g.fill(); }
+      }
+    }
+    g.strokeStyle = '#ff2bd6'; g.lineWidth = 3; g.shadowColor = '#ff2bd6'; g.shadowBlur = 12; g.strokeRect(X0 - 2, Y0 - 2, 8 * CS + 4, 8 * CS + 4); g.shadowBlur = 0;
+    parts.draw(g);
+    g.font = '12px Fredoka, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)';
+    g.fillText('Toca tu ficha y luego la casilla verde. Captura obligatoria.', 12, H - 10);
+  }
+
+  newGame(); K.stopMusic();
+  K.overlay('Damas Neon', 'Juega contra la CPU. Captura obligatoria y dobles saltos. Cada victoria la vuelve más lista.', '¡Jugar!', function () { paused = false; K.music({ seed: 91 + streak, bpm: 96 + streak * 6, root: 57, scale: 'pent', prog: [0, 3, 5, 4], wave: 'triangle' }); });
+  K.loop(function (dt) {
+    if (K.took('pause')) togglePause();
+    update(dt); draw();
+  });
+})();
+</script>
+</body>
+</html>

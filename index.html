@@ -2,97 +2,86 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Juegos Kawaii Gratis · Plataformas, puzle y memoria en el navegador</title>
-<meta name="description" content="Juegos web gratis en pixel art kawaii: Mochi Saltarín (plataformas), Bloques Kawaii (puzle tipo Tetris) y Emparejar Kawaii (memoria). Sin instalación.">
+<title>NEON POCKET · Juegos retro gratis en el navegador</title>
+<meta name="description" content="NEON POCKET: juegos retro gratis y sin instalar. Plataformas, Tetris, memoria, serpiente, damas, bingo y rasca virtual. Estética ochentera y noventera.">
 <meta name="robots" content="index,follow">
 <style>
 @font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:500 700;font-display:swap}
-body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:linear-gradient(#ffe9f3,#e6f7ff);color:#2b1a3a;min-height:100vh}
-header{text-align:center;padding:40px 20px 10px}
-h1{color:#d6336c;font-size:52px;margin:0}
-header p{font-size:20px;margin:8px 0 0}
-main{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;padding:24px 20px 40px;max-width:1100px;margin:0 auto}
-.card{background:#fff;border-radius:28px;width:300px;overflow:hidden;box-shadow:0 12px 28px rgba(214,51,108,.14);display:flex;flex-direction:column}
-.card canvas{width:100%;display:block;aspect-ratio:16/9;background:#fff}
-.body{padding:18px 22px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
-.body h2{margin:0;color:#d6336c;font-size:28px}
-.body p{margin:0;font-size:17px;line-height:1.4;flex:1}
-.btn{align-self:flex-start;margin-top:8px;padding:14px 28px;border-radius:999px;background:#5ef0d8;color:#07403b;text-decoration:none;font-weight:700;font-size:20px;box-shadow:0 6px 14px rgba(11,122,114,.25)}
-.btn:hover{filter:brightness(1.05)}
-footer{text-align:center;padding:10px 20px 40px;font-size:17px}
-footer a{color:#d6336c;margin:0 10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Fredoka,system-ui,sans-serif;color:#f5e9ff;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#3b1470 0,#120628 45%,#070214 100%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,240,255,.05) 0 1px,transparent 1px 4px);z-index:0}
+header{position:relative;z-index:1;text-align:center;padding:48px 20px 14px}
+h1{margin:0;font-size:clamp(40px,9vw,76px);letter-spacing:4px;color:#ff2bd6;text-shadow:0 0 6px #fff,0 0 18px #ff2bd6,0 0 40px #ff2bd6;font-weight:700}
+.sun{height:6px;width:min(560px,90vw);margin:14px auto 0;background:linear-gradient(90deg,#ffe600,#ff9f1c,#ff2bd6,#3d7bff,#00f0ff);border-radius:6px;box-shadow:0 0 16px #ff2bd6}
+header p{font-size:clamp(16px,3vw,21px);margin:14px 0 0;color:#00f0ff;text-shadow:0 0 8px rgba(0,240,255,.7)}
+main{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;max-width:1120px;margin:20px auto;padding:10px 20px 30px}
+.card{background:linear-gradient(180deg,#1d0c3e,#0c0420);border:2px solid #ff2bd6;border-radius:18px;padding:18px;box-shadow:0 0 0 3px #070214,0 0 22px rgba(255,43,214,.45);display:flex;flex-direction:column;gap:8px;transition:transform .15s}
+.card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 0 0 3px #070214,0 0 30px #00f0ff}
+.thumb{height:120px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:58px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.card h2{margin:4px 0 0;font-size:26px;color:#ffe600;text-shadow:0 0 8px rgba(255,230,0,.6)}
+.card p{margin:0;font-size:16px;line-height:1.35;flex:1;color:#e9d8ff}
+.tag{font-size:12px;letter-spacing:2px;color:#00f0ff;text-transform:uppercase}
+.btn{align-self:flex-start;margin-top:6px;padding:11px 26px;border-radius:999px;background:#ffe600;color:#1a0b3b;text-decoration:none;font-weight:700;font-size:19px;box-shadow:0 5px 0 #c9a800,0 0 16px rgba(255,230,0,.6)}
+.btn:hover{filter:brightness(1.1)}
+footer{position:relative;z-index:1;text-align:center;padding:10px 20px 40px;font-size:16px;color:#c9b6e6}
+footer a{color:#00f0ff;margin:0 10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Juegos Kawaii Gratis</h1>
-  <p>Tres juegos en pixel art para jugar en el navegador, sin instalar nada.</p>
+  <h1>NEON POCKET</h1>
+  <div class="sun"></div>
+  <p>Juegos retro gratis para jugar ya, sin instalar nada.</p>
 </header>
 <main>
-  <section class="card">
-    <canvas id="t1" width="320" height="180" aria-label="Miniatura de Mochi Saltarín"></canvas>
-    <div class="body">
-      <h2>Mochi Saltarín</h2>
-      <p>Plataformas con 3 niveles, jefes, power-ups de escudo y salto doble, y música.</p>
-      <a class="btn" href="mochi/">¡Jugar!</a>
-    </div>
+  <section class="card" style="--a:#ff2bd6;--b:#3d1466">
+    <div class="thumb">🐾</div>
+    <span class="tag">Plataformas · 3 mundos</span>
+    <h2>Mochi Saltarín</h2>
+    <p>Salta, aplasta enemigos, recoge estrellas y cambia de mundo con música nueva en cada uno.</p>
+    <a class="btn" href="mochi/">¡Jugar!</a>
   </section>
-  <section class="card">
-    <canvas id="t2" width="320" height="180" aria-label="Miniatura de Bloques Kawaii"></canvas>
-    <div class="body">
-      <h2>Bloques Kawaii</h2>
-      <p>Puzle tipo Tetris: gira las piezas, completa filas y sube de nivel.</p>
-      <a class="btn" href="bloques/">¡Jugar!</a>
-    </div>
+  <section class="card" style="--a:#00f0ff;--b:#0b2b4a">
+    <div class="thumb">🧱</div>
+    <span class="tag">Puzle · Tetris neón</span>
+    <h2>Bloques Neon</h2>
+    <p>Gira y encaja las piezas. Cada 10 líneas sube el nivel y la música se transforma.</p>
+    <a class="btn" href="bloques/">¡Jugar!</a>
   </section>
-  <section class="card">
-    <canvas id="t3" width="320" height="180" aria-label="Miniatura de Emparejar Kawaii"></canvas>
-    <div class="body">
-      <h2>Emparejar Kawaii</h2>
-      <p>Juego de memoria: encuentra las 8 parejas con los mínimos movimientos.</p>
-      <a class="btn" href="emparejar/">¡Jugar!</a>
-    </div>
+  <section class="card" style="--a:#ffe600;--b:#4a2a0b">
+    <div class="thumb">🃏</div>
+    <span class="tag">Memoria · Rondas</span>
+    <h2>Memoria Neon</h2>
+    <p>Encuentra las 8 parejas con menos movimientos. Las rachas suman más puntos.</p>
+    <a class="btn" href="emparejar/">¡Jugar!</a>
+  </section>
+  <section class="card" style="--a:#39ff14;--b:#0b3a1a">
+    <div class="thumb">♟️</div>
+    <span class="tag">Tablero · CPU</span>
+    <h2>Damas Neon</h2>
+    <p>Captura obligatoria y dobles saltos. La CPU sube de nivel cada vez que pierdes.</p>
+    <a class="btn" href="damas/">¡Jugar!</a>
+  </section>
+  <section class="card" style="--a:#ff9f1c;--b:#4a1a0b">
+    <div class="thumb">🎱</div>
+    <span class="tag">Bingo · Clásico</span>
+    <h2>Bingo Neon</h2>
+    <p>Marca los números que salen en el bombo y completa líneas. Gratis y sin prisas.</p>
+    <a class="btn" href="bingo/">¡Jugar!</a>
+  </section>
+  <section class="card" style="--a:#3d7bff;--b:#0b1a4a">
+    <div class="thumb">🎰</div>
+    <span class="tag">Rasca · Monedas virtuales</span>
+    <h2>Rasca Neon</h2>
+    <p>Rasca tarjetas y busca tres iguales. Solo monedas virtuales: sin dinero real ni compras.</p>
+    <a class="btn" href="rasca/">¡Jugar!</a>
   </section>
 </main>
 <footer>
   <a href="privacidad.html">Política de privacidad</a> · <a href="contacto.html">Contacto</a>
+  <p>© NEON POCKET · Sin dinero real, sin apuestas, sin registro.</p>
 </footer>
-<script>
-// Miniaturas dibujadas en canvas (sin imágenes externas)
-function px(g,x,y,s,c){g.fillStyle=c;g.fillRect(x,y,s,s)}
-const sky=(g,a,b)=>{const k=g.createLinearGradient(0,0,0,180);k.addColorStop(0,a);k.addColorStop(1,b);g.fillStyle=k;g.fillRect(0,0,320,180)};
-// 1: plataformas
-{const g=document.getElementById('t1').getContext('2d');sky(g,'#a6e3ff','#ffe4f2');
- g.fillStyle='#c9f5d6';g.beginPath();g.arc(70,190,110,Math.PI,0);g.fill();
- g.fillStyle='#8fe39c';g.fillRect(0,130,320,12);g.fillStyle='#f6b8a6';g.fillRect(0,142,320,40);
- g.fillStyle='#ffc2dd';g.fillRect(120,100,70,14);g.fillRect(220,78,60,14);
- for(const[x,y]of[[150,80],[240,58],[190,88]])px(g,x,y,8,'#ffd65c');
- const m=["..oo....oo..","..oeo..oeo..",".oppppppppo.","oppppppppppo","oppkkppkkppo","obppppppppbo","oppppkkppppo","oppppppppppo",".oppppppppo.","..oppppppo..","..kk....kk..","...kk..kk..."];
- const P={o:'#7a2e55',p:'#ff9cc2',e:'#ffe0ee',k:'#2b1a3a',b:'#ff6f9f'};
- m.forEach((r,y)=>[...r].forEach((ch,x)=>{if(P[ch])px(g,40+x*4,92+y*4,4,P[ch])}));}
-// 2: bloques
-{const g=document.getElementById('t2').getContext('2d');g.fillStyle='#fff0f7';g.fillRect(0,0,320,180);
- const C=['#7fe7ff','#ffe27a','#d8b4ff','#9ef0a8','#ff9cc2','#9cc4ff','#ffc38a'];
- const pieces=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[1,1],[1,2]]];
- pieces.forEach((p,i)=>p.forEach(([x,y])=>{g.fillStyle=C[i*2%7];g.fillRect(60+(x+i*1.5)*0+x*22+i*0, 0,0,0)}));
- const grid=[[0,0,1,1,1,2,2,2,0,0],[0,3,3,1,4,4,2,5,5,0],[6,3,3,4,4,6,6,2,5,5]];
- grid.forEach((row,r)=>row.forEach((v,c)=>{if(v)px(g,70+c*22,20+r*22+40,20,C[v]);}));
- for(let r=0;r<4;r++)for(let c=0;c<10;c++)if(!grid[r]||!grid[r][c]){}
- g.fillStyle='#ffffff';g.fillRect(60,20,220,140);
- g.fillStyle='rgba(43,26,58,.06)';for(let r=0;r<7;r++)for(let c=0;c<10;c++)g.fillRect(60+c*22,20+r*20,20,18);
- const blocks=[[2,1,'#ffe27a'],[3,1,'#ffe27a'],[4,1,'#9ef0a8'],[5,1,'#9ef0a8'],[1,2,'#7fe7ff'],[2,2,'#7fe7ff'],[3,2,'#7fe7ff'],[4,2,'#7fe7ff'],[5,2,'#d8b4ff'],[6,2,'#ff9cc2'],[2,3,'#ff9cc2'],[3,3,'#ff9cc2'],[4,3,'#ffc38a'],[5,3,'#ffc38a'],[6,3,'#ffc38a'],[1,4,'#9cc4ff'],[2,4,'#9cc4ff'],[3,4,'#9cc4ff'],[4,4,'#ffe27a'],[5,4,'#ffe27a'],[6,4,'#ffe27a'],[7,4,'#ffe27a']];
- blocks.forEach(([c,r,col])=>{g.fillStyle=col;g.fillRect(60+c*22+1,20+r*20+1,20,18);g.fillStyle='#2b1a3a';g.fillRect(60+c*22+6,20+r*20+7,3,4);g.fillRect(60+c*22+12,20+r*20+7,3,4)});}
-// 3: emparejar
-{const g=document.getElementById('t3').getContext('2d');g.fillStyle='#ffe9f3';g.fillRect(0,0,320,180);
- const cols=['#ff6f9f','#ffc93c','#ffe27a','#9cc4ff','#7fe7ff','#5fd08a','#ff7e7e','#b793ff'];
- for(let i=0;i<4;i++)for(let j=0;j<3;j++){
-   const x=52+i*62,y=18+j*52;const open=(i+j)%3===0;
-   g.fillStyle='rgba(43,26,58,.12)';g.beginPath();g.roundRect(x+2,y+4,52,46,10);g.fill();
-   g.fillStyle=open?'#ffffff':'#8fe3d6';g.beginPath();g.roundRect(x,y,52,46,10);g.fill();
-   if(open){g.fillStyle=cols[(i+j*2)%8];g.beginPath();g.arc(x+26,y+23,13,0,7);g.fill();g.fillStyle='#2b1a3a';g.fillRect(x+21,y+20,3,3);g.fillRect(x+28,y+20,3,3)}
-   else{g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x+22,y+14,8,8)}
- }}
-</script>
 </body>
 </html>
